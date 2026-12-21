@@ -1,0 +1,10 @@
+{
+  "Id": "ElementChat",
+  "DisplayName": "ElementChat",
+  "Author": "impl",
+  "Version": "0.4.0",
+  "ManagerVersion": "0.27.0",
+  "LoadAfter": ["Element", "TUFReplay"],
+  "AssemblyName": "ElementChat.dll",
+  "EntryMethod": "ElementChat.Main.Load"
+}

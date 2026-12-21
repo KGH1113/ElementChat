@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../../Element/Directory.Build.props" />
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <TieredCompilation>false</TieredCompilation>
+    <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);MSB3277</MSBuildWarningsAsMessages>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="Editor/**/*.cs" />
+    <ProjectReference Include="../ElementChat.csproj" />
+    <ProjectReference Include="../../ElementKit/ElementKit.csproj" />
+    <Reference Include="ElementUI.Core" HintPath="../../vendor/elementui/ElementUI.Core.dll" />
+    <Reference Include="UnityModManager" HintPath="$(UnityModManagerDll)" />
+    <Reference Include="Newtonsoft.Json" HintPath="$(AdofaiManaged)/Newtonsoft.Json.dll" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(AdofaiManaged)/UnityEngine.CoreModule.dll" />
+  </ItemGroup>
+</Project>
