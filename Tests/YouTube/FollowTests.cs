@@ -370,6 +370,7 @@ internal static class FollowTests
 
   internal static void Run()
   {
+    FollowPartTests.Run();
     Selection();
     MultipleStreams();
     ServerPause();

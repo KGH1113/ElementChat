@@ -156,8 +156,28 @@ internal static class DirectoryTests
     }
   }
 
+  static void PageScan()
+  {
+    static void Scan(ChannelPage page, string text)
+    {
+      var bytes = Encoding.ASCII.GetBytes(text);
+      page.Scan(bytes, bytes.Length);
+    }
+    var page = new ChannelPage();
+    Scan(page, "\"channelMetadataRenderer\":{");
+    Check(page.Id == null && !page.Complete, "Metadata alone names no channel");
+    Scan(page, "\"externalId\":\"" + Channel + "\"");
+    Check(page.Id == Channel && !page.Complete, "The ID may follow its metadata in a later read");
+    Scan(page, "\"INNERTUBE_CLIENT_VERSION\":\"2.test\"");
+    Check(page.Complete && page.Version == "2.test", "Both values complete the page");
+    var unrelated = new ChannelPage();
+    Scan(unrelated, "\"externalId\":\"" + Channel + "\"");
+    Check(unrelated.Id == null, "An ID outside the metadata is not the channel's");
+  }
+
   internal static async Task Run()
   {
+    PageScan();
     var handler = new DirectoryHandler { Redirect = new Uri("https://www.youtube.com/@moved/streams") };
     using var directory = new ChannelDirectory("@sample", new YouTubeHttp(handler));
     Check(
