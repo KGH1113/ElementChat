@@ -25,7 +25,11 @@ sizes, colors and words, `Feed` picks the messages and puts them on rows without
 reads the chat once a frame (`ChatPoll`) and draws the rows.
 
 `Overlay/ChatElement` is the one type in `Overlay` that knows `Editing`: ElementKit asks the element for
-its editor and toolbar. Only `Bootstrap` knows `Replay` and creates the YouTube parts.
+its editor and toolbar. Only `Bootstrap` knows `Replay` and creates `YouTubeApi` and `ChannelDirectory`.
+`Tests/Bootstrap/ArchitectureTests` reads the sources and fails on a reference this table forbids, so
+change the two together.
+
+`Editing/ChatChrome` holds the colors and bar controls of the editing screen.
 
 In `Editing/Connection`, what the panel holds and does (`ConnectionForm`, `ConnectionCommands`, `ConnectionText`,
 `ConnectionRules`) needs no view and is tested in `Tests/Editing/`; the rest are small views that read it.

@@ -15,6 +15,7 @@ internal static class Program
   public static void Main()
   {
     ManifestTests.Run();
+    ArchitectureTests.Run();
     ChatTextTests.Run();
     ChannelInputTests.Run();
     ConnectionTests.Run();
