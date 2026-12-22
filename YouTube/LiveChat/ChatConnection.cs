@@ -13,13 +13,13 @@ internal sealed class ChatConnection
   private ChatLine[] _pending;
   private volatile ConnectionState _state = ConnectionState.Connecting;
   private bool _finished;
-  private volatile YouTubeApi _web;
+  private volatile IYouTubeApi _source;
   private ChatPoller _poller;
 
   // Read on the game thread after the poller's volatile terminal status.
   internal int RetryAfterMs => _poller?.RetryAfterMs ?? 0;
-  internal bool PushReady => _web?.PushReady == true;
-  internal int Wakeups => _web?.Wakeups ?? 0;
+  internal bool PushReady => _source?.PushReady == true;
+  internal int Wakeups => _source?.Wakeups ?? 0;
 
   public ConnectionState State => _state;
   internal string Video { get; }
@@ -33,7 +33,7 @@ internal sealed class ChatConnection
       try
       {
         using var api = create();
-        _web = api as YouTubeApi;
+        _source = api;
         _poller = new ChatPoller(api, lines => Volatile.Write(ref _pending, lines), state => _state = state);
         await _poller.RunAsync(video, _stop.Token).ConfigureAwait(false);
       }

@@ -5,6 +5,7 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using ElementChat.YouTube.LiveChat;
+using ElementChat.YouTube.Web;
 
 namespace ElementChat.Tests.YouTube;
 
@@ -82,7 +83,7 @@ internal static class PushTests
       RetrySeconds = seconds,
       Limit = status,
     };
-    using var http = new HttpClient(channel);
+    using var http = new YouTubeHttp(channel);
     using var push = new ChatPush(http, "test", "chat~abcdefghijk", Pause);
     int delay = await paused.Task.WaitAsync(deadline.Token);
     Check(delay == expectedMs && channel.Requests == stage && !push.Ready && push.Failure != null);
@@ -137,7 +138,7 @@ internal static class PushTests
     catch (InvalidDataException) { }
     using var deadline = new CancellationTokenSource(5000);
     var handler = new Channel();
-    using var http = new HttpClient(handler);
+    using var http = new YouTubeHttp(handler);
     using var push = new ChatPush(http, "test", "chat~abcdefghijk");
     await push.WaitAsync(1000, deadline.Token);
     Check(push.Ready && push.Wakeups == 1);
@@ -147,18 +148,18 @@ internal static class PushTests
     await push.Completion.WaitAsync(deadline.Token);
     Check(!push.Ready);
     var denied = new Channel { Deny = true };
-    using var offline = new HttpClient(denied);
+    using var offline = new YouTubeHttp(denied);
     using var fallback = new ChatPush(offline, "test", "chat~abcdefghijk");
     await fallback.Completion.WaitAsync(deadline.Token);
     await fallback.WaitAsync(450, deadline.Token);
     Check(!fallback.Ready && fallback.Wakeups == 0 && denied.Requests == 1);
-    using var heartbeat = new HttpClient(new Channel { Heartbeat = true });
+    using var heartbeat = new YouTubeHttp(new Channel { Heartbeat = true });
     using var quiet = new ChatPush(heartbeat, "test", "chat~abcdefghijk");
     await quiet.WaitAsync(450, deadline.Token);
     Check(!quiet.Ready && quiet.Wakeups == 0);
 
     var drop = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-    using var intermittent = new HttpClient(new Channel { Drop = drop });
+    using var intermittent = new YouTubeHttp(new Channel { Drop = drop });
     using var lost = new ChatPush(intermittent, "test", "chat~abcdefghijk");
     await lost.WaitAsync(30000, deadline.Token);
     Check(lost.Ready && lost.Wakeups == 1);

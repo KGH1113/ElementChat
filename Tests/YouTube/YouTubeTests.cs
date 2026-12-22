@@ -193,21 +193,18 @@ internal static class YouTubeTests
     var clock = new DateTimeOffset(2026, 1, 1, 3, 0, 0, TimeSpan.Zero);
     response.Headers.Date = clock;
     response.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(clock.AddSeconds(122));
-    Check(YouTubeHttp.ResponseFailure(response).RetryAfterMs == 122000, "Use server time for HTTP-date cooldowns");
+    Check(ResponseStatus.Failure(response).RetryAfterMs == 122000, "Use server time for HTTP-date cooldowns");
     response.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.FromSeconds(183));
     response.StatusCode = HttpStatusCode.ServiceUnavailable;
-    var paused = YouTubeHttp.ResponseFailure(response);
+    var paused = ResponseStatus.Failure(response);
     Check(
       paused.Reason == ConnectionState.RateLimited && paused.RetryAfterMs == 183000,
       "Service cooldown also applies to temporarily unavailable chat"
     );
     response.Headers.RetryAfter = null;
-    Check(
-      YouTubeHttp.ResponseFailure(response).Reason == ConnectionState.NetworkError,
-      "Ordinary 503 remains transient"
-    );
+    Check(ResponseStatus.Failure(response).Reason == ConnectionState.NetworkError, "Ordinary 503 remains transient");
     response.StatusCode = HttpStatusCode.RequestTimeout;
-    Check(YouTubeHttp.ResponseFailure(response).Reason == ConnectionState.NetworkError, "A 408 remains transient");
+    Check(ResponseStatus.Failure(response).Reason == ConnectionState.NetworkError, "A 408 remains transient");
   }
 
   static void CheckStartupBuffer()
@@ -233,7 +230,7 @@ internal static class YouTubeTests
           .Replace("Live chat", "LiVe ChAt")
         + configuration;
       using var response = new HttpResponseMessage { Content = new StringContent(page) };
-      var actual = WebChatStart.ReadAsync(response, default).GetAwaiter().GetResult();
+      var actual = WebChatStartReader.ReadAsync(response, default).GetAwaiter().GetResult();
       Check(
         actual.Token == "live" && actual.Version == "2.20261217.11.00" && actual.SignalConfig == signal,
         "Multibyte prefix, false markers and trailing configuration"
@@ -250,7 +247,7 @@ internal static class YouTubeTests
     Check(page.HasContinuation && page.Items.Any(x => x.Line != null), "Public live messages");
     Console.WriteLine($"Received {page.Items.Count} public chat events. Next poll in {page.IntervalMs} ms.");
     var timer = System.Diagnostics.Stopwatch.StartNew();
-    await api.WaitAsync(page, default);
+    await api.WaitAsync(page, Task.Delay, default);
     Console.WriteLine(
       $"Push ready={api.PushReady}, wakeups={api.Wakeups}, delay={timer.ElapsedMilliseconds} ms, error={api.SignalFailure}"
     );
@@ -261,7 +258,7 @@ internal static class YouTubeTests
     int batches = 1;
     while (timer.ElapsedMilliseconds < 35000)
     {
-      await api.WaitAsync(next, default);
+      await api.WaitAsync(next, Task.Delay, default);
       next = await api.ReadAsync(initial, next.NextToken, default);
       Check(next.HasContinuation, "Live continuation");
       events += next.Items.Count;

@@ -41,6 +41,9 @@ needs UnityModManager and ElementKit's generated settings; they check it through
   `ReplayProvider` (the methods TUFReplay calls by name). The recorder writes through `IReplayRun`,
   so it and the player are tested without TUFReplay.
 - Placement changes are not part of `IChatSession`: only `ChatMod` tells the session about them.
+- `IYouTubeApi` is one stream's chat as a source of pages. The source decides how to wait for the next
+  one (a push notification or the page's interval, on the caller's clock) and reports whether push is
+  ready, so `ChatPoller` and `ChatConnection` never ask which source they have.
 
 ## Contracts that must not change
 

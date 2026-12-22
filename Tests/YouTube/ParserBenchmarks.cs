@@ -26,7 +26,7 @@ internal static class ParserBenchmarks
       () =>
       {
         using var response = new HttpResponseMessage { Content = new ByteArrayContent(html) };
-        return WebChatStart.ReadAsync(response, default).GetAwaiter().GetResult().Token == "live" ? 1 : 0;
+        return WebChatStartReader.ReadAsync(response, default).GetAwaiter().GetResult().Token == "live" ? 1 : 0;
       },
       1,
       report ? 40 : 8,
@@ -52,10 +52,10 @@ internal static class ParserBenchmarks
         + "],\"continuations\":"
     );
     Measure("channel", () => ChannelDirectory.Parse(new StringReader(directory), DirectoryTests.Channel).Length, 2);
-    Measure("idle", () => YouTubePage.ParsePage(new StringReader(idle)).Items.Count, 0);
-    Measure("chat", () => YouTubePage.ParsePage(new StringReader(page)).Items.Count, 4);
-    Measure("emoji", () => YouTubePage.ParsePage(new StringReader(busy)).Items.Count, 4);
-    Measure("200 rows", () => YouTubePage.ParsePage(new StringReader(burst)).Items.Count, 200, 100);
+    Measure("idle", () => YouTubePageParser.Parse(new StringReader(idle)).Items.Count, 0);
+    Measure("chat", () => YouTubePageParser.Parse(new StringReader(page)).Items.Count, 4);
+    Measure("emoji", () => YouTubePageParser.Parse(new StringReader(busy)).Items.Count, 4);
+    Measure("200 rows", () => YouTubePageParser.Parse(new StringReader(burst)).Items.Count, 200, 100);
     MeasureResponse("HTTP chat", page, 4);
     MeasureResponse("HTTP 200 rows", burst, 200);
   }
@@ -68,8 +68,8 @@ internal static class ParserBenchmarks
       () =>
       {
         using var response = new HttpResponseMessage { Content = new ByteArrayContent(data) };
-        var page = YouTubeHttp
-          .ReadBoundedAsync(response, YouTubeHttp.MaxBodyBytes, YouTubePage.ParsePage, default)
+        var page = BoundedBody
+          .ReadAsync(response, YouTubeHttp.MaxBodyBytes, YouTubePageParser.Parse, default)
           .GetAwaiter()
           .GetResult();
         return page.Items.Count;

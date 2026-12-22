@@ -1,7 +1,4 @@
 using System;
-using System.Buffers;
-using System.IO;
-using System.Net;
 using System.Net.Http;
 using System.Text;
 using System.Threading;
@@ -33,13 +30,11 @@ internal sealed class YouTubeApi : IYouTubeApi
   static readonly Uri Full = new Uri(ChatUrl);
   internal bool UseProjection { get; private set; } = true;
   readonly YouTubeHttp http;
+  readonly ChatSignal signal;
   string version;
-  string signalConfig,
-    expectedTopic;
-  ChatPush push;
-  internal string SignalFailure => push?.Failure;
-  internal bool PushReady => push?.Ready == true;
-  internal int Wakeups => push?.Wakeups ?? 0;
+  internal string SignalFailure => signal.Failure;
+  public bool PushReady => signal.Ready;
+  public int Wakeups => signal.Wakeups;
 
   public YouTubeApi()
     : this(new YouTubeHttp()) { }
@@ -47,21 +42,20 @@ internal sealed class YouTubeApi : IYouTubeApi
   internal YouTubeApi(HttpMessageHandler handler)
     : this(new YouTubeHttp(handler)) { }
 
-  private YouTubeApi(YouTubeHttp web) => http = web;
+  private YouTubeApi(YouTubeHttp web)
+  {
+    http = web;
+    signal = new ChatSignal(web);
+  }
 
   public void Dispose()
   {
-    push?.Dispose();
+    signal.Dispose();
     http.Dispose();
   }
 
-  internal Task WaitAsync(YouTubePage page, CancellationToken cancel)
-  {
-    if (string.IsNullOrEmpty(signalConfig) || page.Topic != expectedTopic)
-      return Task.Delay(ChatPush.TimeoutMs(page.IntervalMs, false), cancel);
-    push ??= new ChatPush(http.Client, signalConfig, page.Topic);
-    return push.WaitAsync(page.IntervalMs, cancel);
-  }
+  public Task WaitAsync(YouTubePage page, Func<int, CancellationToken, Task> delay, CancellationToken cancel) =>
+    signal.WaitAsync(page, delay, cancel);
 
   public async Task<string> ResolveAsync(string videoId, CancellationToken cancel)
   {
@@ -71,23 +65,16 @@ internal sealed class YouTubeApi : IYouTubeApi
       HttpMethod.Get,
       Origin + "/live_chat?v=" + videoId + "&is_popout=1&hl=en"
     );
-    var initial = await http.SendStream(request, WebChatStart.ReadAsync, cancel).ConfigureAwait(false);
+    var initial = await http.SendStream(request, WebChatStartReader.ReadAsync, cancel).ConfigureAwait(false);
     version = initial.Version;
-    string topic = "chat~" + videoId;
-    if (expectedTopic != topic || signalConfig != initial.SignalConfig)
-    {
-      push?.Dispose();
-      push = null;
-    }
-    signalConfig = initial.SignalConfig;
-    expectedTopic = topic;
+    signal.Expect(initial.SignalConfig, "chat~" + videoId);
     return initial.Token;
   }
 
   public async Task<YouTubePage> ReadAsync(string chatId, string pageToken, CancellationToken cancel)
   {
     string token = string.IsNullOrEmpty(pageToken) ? chatId : pageToken;
-    if (version == null || !WebChatStart.Valid(token))
+    if (version == null || !ContinuationReader.IsToken(token))
       throw new YouTubeFailure(ConnectionState.WebChanged);
     var payload = new
     {
@@ -109,7 +96,7 @@ internal sealed class YouTubeApi : IYouTubeApi
       request.Content = new StringContent(body, Encoding.UTF8, "application/json");
       try
       {
-        return await http.Send(request, YouTubePage.ParsePage, cancel).ConfigureAwait(false);
+        return await http.Send(request, YouTubePageParser.Parse, cancel).ConfigureAwait(false);
       }
       catch (YouTubeFailure e) when (UseProjection && e.StatusCode == 400)
       {
