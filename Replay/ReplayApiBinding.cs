@@ -1,7 +1,7 @@
 using System;
 using System.Reflection;
 
-namespace ElementChat;
+namespace ElementChat.Replay;
 
 // TUFReplay is optional and may load after this mod. Reflection is confined to first bind.
 // In particular, no MethodInfo.Invoke or boxed arguments on the recording or status paths.

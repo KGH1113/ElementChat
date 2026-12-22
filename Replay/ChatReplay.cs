@@ -1,36 +1,10 @@
 using System;
+using ElementChat.Chat;
+using ElementChat.Session;
 
-namespace ElementChat;
+namespace ElementChat.Replay;
 
-// The serialized types contain only visible text and relative ages, never service IDs.
-internal sealed class ReplayLine
-{
-  public string Name,
-    Text,
-    Amount;
-  public int Role;
-  public long AgeMs;
-}
-
-internal sealed class ReplayPage
-{
-  public ReplayLine[] Lines;
-}
-
-internal sealed class ReplayDelta
-{
-  public int[] Retained;
-  public ReplayLine[] Added;
-}
-
-// On seek ReplayApi delivers the whole history with a single clock value. A timed
-// expiry therefore needs a small marker of its own to keep expired rows hidden.
-internal sealed class ReplayExpiry
-{
-  public int[] Ages;
-}
-
-internal sealed class ChatReplay : IDisposable
+internal sealed class ChatReplay : IChatReplay
 {
   private readonly Action<string> _log;
   private ChatLine[] _live = Array.Empty<ChatLine>();
