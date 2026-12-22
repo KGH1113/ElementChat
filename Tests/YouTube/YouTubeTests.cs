@@ -193,21 +193,21 @@ internal static class YouTubeTests
     var clock = new DateTimeOffset(2026, 1, 1, 3, 0, 0, TimeSpan.Zero);
     response.Headers.Date = clock;
     response.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(clock.AddSeconds(122));
-    Check(YouTubeHttp.ResponseFailure(response).RetryAfterMs == 122000, "Use server time for HTTP-date cooldowns");
+    Check(ResponseStatus.Failure(response).RetryAfterMs == 122000, "Use server time for HTTP-date cooldowns");
     response.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.FromSeconds(183));
     response.StatusCode = HttpStatusCode.ServiceUnavailable;
-    var paused = YouTubeHttp.ResponseFailure(response);
+    var paused = ResponseStatus.Failure(response);
     Check(
       paused.Reason == ConnectionState.RateLimited && paused.RetryAfterMs == 183000,
       "Service cooldown also applies to temporarily unavailable chat"
     );
     response.Headers.RetryAfter = null;
     Check(
-      YouTubeHttp.ResponseFailure(response).Reason == ConnectionState.NetworkError,
+      ResponseStatus.Failure(response).Reason == ConnectionState.NetworkError,
       "Ordinary 503 remains transient"
     );
     response.StatusCode = HttpStatusCode.RequestTimeout;
-    Check(YouTubeHttp.ResponseFailure(response).Reason == ConnectionState.NetworkError, "A 408 remains transient");
+    Check(ResponseStatus.Failure(response).Reason == ConnectionState.NetworkError, "A 408 remains transient");
   }
 
   static void CheckStartupBuffer()

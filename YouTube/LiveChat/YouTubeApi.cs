@@ -59,7 +59,7 @@ internal sealed class YouTubeApi : IYouTubeApi
   {
     if (string.IsNullOrEmpty(signalConfig) || page.Topic != expectedTopic)
       return Task.Delay(ChatPush.TimeoutMs(page.IntervalMs, false), cancel);
-    push ??= new ChatPush(http.Client, signalConfig, page.Topic);
+    push ??= new ChatPush(http, signalConfig, page.Topic);
     return push.WaitAsync(page.IntervalMs, cancel);
   }
 

@@ -68,8 +68,8 @@ internal static class ParserBenchmarks
       () =>
       {
         using var response = new HttpResponseMessage { Content = new ByteArrayContent(data) };
-        var page = YouTubeHttp
-          .ReadBoundedAsync(response, YouTubeHttp.MaxBodyBytes, YouTubePage.ParsePage, default)
+        var page = BoundedBody
+          .ReadAsync(response, YouTubeHttp.MaxBodyBytes, YouTubePage.ParsePage, default)
           .GetAwaiter()
           .GetResult();
         return page.Items.Count;

@@ -34,7 +34,7 @@ internal sealed class WebChatStart
   static readonly byte[] SignIn = Encoding.ASCII.GetBytes("accounts.google.com");
 
   internal static Task<WebChatStart> ReadAsync(HttpResponseMessage response, CancellationToken cancel) =>
-    YouTubeHttp.ReadBoundedAsync(response, YouTubeHttp.MaxBodyBytes, Parse, cancel);
+    BoundedBody.ReadAsync(response, YouTubeHttp.MaxBodyBytes, Parse, cancel);
 
   // The markers and values are ASCII. Decode only a small window around
   // each marker. One ASCII character corresponds to one original byte, so
