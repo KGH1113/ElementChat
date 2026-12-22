@@ -7,32 +7,32 @@ namespace ElementChat.YouTube.Channels;
 // bounce the overlay back to A.
 internal sealed class StreamCooldowns
 {
-  const int FirstOpeningMs = 2000;
+  private const int FirstOpeningMs = 2000;
 
-  struct Retired
+  private struct Retired
   {
     public string Id;
     public long Until;
     public int Attempts;
   }
 
-  readonly Retired[] retired = new Retired[16];
-  int cursor;
+  private readonly Retired[] _retired = new Retired[16];
+  private int _cursor;
 
-  internal bool Resting(string id, long now)
+  public bool Resting(string id, long now)
   {
-    for (int i = 0; i < retired.Length; i++)
-      if (retired[i].Until > now && retired[i].Id == id)
+    for (int i = 0; i < _retired.Length; i++)
+      if (_retired[i].Until > now && _retired[i].Id == id)
         return true;
     return false;
   }
 
   // Returns when the stream may be taken again. An empty ID is not a stream.
-  internal long Rest(string video, long now, int duration, bool opening)
+  public long Rest(string video, long now, int duration, bool opening)
   {
     if (video.Length == 0)
       return now;
-    ref Retired room = ref retired[Slot(video)];
+    ref Retired room = ref _retired[Slot(video)];
     // A restart can appear in the Live tab a few seconds before its chat
     // opens. Back off per video so two unavailable rooms cannot cause a loop.
     if (opening)
@@ -49,16 +49,16 @@ internal sealed class StreamCooldowns
   }
 
   // The stream's own entry, or the oldest one handed over to it.
-  int Slot(string video)
+  private int Slot(string video)
   {
     int slot = 0;
-    while (slot < retired.Length && retired[slot].Id != video)
+    while (slot < _retired.Length && _retired[slot].Id != video)
       slot++;
-    if (slot < retired.Length)
+    if (slot < _retired.Length)
       return slot;
-    slot = cursor;
-    cursor = (cursor + 1) % retired.Length;
-    retired[slot] = new Retired { Id = video };
+    slot = _cursor;
+    _cursor = (_cursor + 1) % _retired.Length;
+    _retired[slot] = new Retired { Id = video };
     return slot;
   }
 }

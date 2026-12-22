@@ -6,38 +6,38 @@ namespace ElementChat.YouTube.Channels;
 // When to ask for the channel's listing again.
 internal sealed class LookupSchedule
 {
-  const int LiveMs = 8000,
+  private const int LiveMs = 8000,
     IdleMs = 15000,
     FastMs = 2000,
     StartupMs = 12000,
     ChangeMs = 30000,
     LongestBackoffMs = 60000;
-  long due,
-    fastUntil,
-    lastStarted = -10000,
-    throttleUntil;
-  int failures;
+  private long _due,
+    _fastUntil,
+    _lastStarted = -10000,
+    _throttleUntil;
+  private int _failures;
 
-  internal bool Due(long now) => now >= due && now >= throttleUntil;
+  public bool Due(long now) => now >= _due && now >= _throttleUntil;
 
-  internal void Started(long now) => lastStarted = now;
+  public void Started(long now) => _lastStarted = now;
 
-  internal bool Throttled(long now) => now < throttleUntil;
+  public bool Throttled(long now) => now < _throttleUntil;
 
-  internal int RetrySeconds(long now) => (int)((Math.Max(0, throttleUntil - now) + 999) / 1000);
+  public int RetrySeconds(long now) => (int)((Math.Max(0, _throttleUntil - now) + 999) / 1000);
 
-  internal bool Hurrying(long now) => now < fastUntil;
+  public bool Hurrying(long now) => now < _fastUntil;
 
   // A stream changed or was lost.
-  internal void WatchChange(long now) => fastUntil = now + ChangeMs;
+  public void WatchChange(long now) => _fastUntil = now + ChangeMs;
 
   // A lone stream was just selected.
-  internal void WatchStartup(long now) => fastUntil = Math.Max(fastUntil, now + StartupMs);
+  public void WatchStartup(long now) => _fastUntil = Math.Max(_fastUntil, now + StartupMs);
 
-  internal void Succeeded(long now, bool missing, bool live)
+  public void Succeeded(long now, bool missing, bool live)
   {
-    failures = 0;
-    due =
+    _failures = 0;
+    _due =
       now
       + (
         missing || Hurrying(now) ? FastMs
@@ -46,24 +46,24 @@ internal sealed class LookupSchedule
       );
   }
 
-  internal void Failed(long now, ConnectionState reason)
+  public void Failed(long now, ConnectionState reason)
   {
-    int wait = Math.Min(LongestBackoffMs, 2500 << Math.Min(failures++, 5));
+    int wait = Math.Min(LongestBackoffMs, 2500 << Math.Min(_failures++, 5));
     if (reason == ConnectionState.NotFound)
       wait = LongestBackoffMs;
-    due = now + wait;
+    _due = now + wait;
   }
 
   // Ask no earlier than the service allows, keeping the planned time.
-  internal void Throttle(long now, int cooldown) => throttleUntil = Math.Max(throttleUntil, now + cooldown);
+  public void Throttle(long now, int cooldown) => _throttleUntil = Math.Max(_throttleUntil, now + cooldown);
 
   // Ask again exactly when the service allows.
-  internal void Pause(long now, int cooldown)
+  public void Pause(long now, int cooldown)
   {
     Throttle(now, cooldown);
-    due = throttleUntil;
+    _due = _throttleUntil;
   }
 
   // A manual check, at most once a second.
-  internal void Hasten(long now) => due = Math.Max(now, lastStarted + 1000);
+  public void Hasten(long now) => _due = Math.Max(now, _lastStarted + 1000);
 }

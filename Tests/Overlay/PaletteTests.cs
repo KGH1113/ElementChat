@@ -10,7 +10,7 @@ namespace ElementChat.Tests.Overlay;
 
 internal static class PaletteTests
 {
-  internal static void Run()
+  public static void Run()
   {
     var settings = new ChatSettings();
     var palette = typeof(ChatSettings).GetField("palette", BindingFlags.NonPublic | BindingFlags.Instance);

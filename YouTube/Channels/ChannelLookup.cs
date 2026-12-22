@@ -10,7 +10,7 @@ namespace ElementChat.YouTube.Channels;
 // never publish into this one.
 internal sealed class ChannelLookup : IDisposable
 {
-  internal readonly struct Result
+  public readonly struct Result
   {
     public readonly string[] Videos; // null when the lookup failed
     public readonly ConnectionState Failure;
@@ -24,45 +24,45 @@ internal sealed class ChannelLookup : IDisposable
     }
   }
 
-  readonly CancellationTokenSource stop = new();
-  readonly Func<IChannelDirectory> create;
-  IChannelDirectory directory;
-  Task<Result> pending;
+  private readonly CancellationTokenSource _stop = new();
+  private readonly Func<IChannelDirectory> _create;
+  private IChannelDirectory _directory;
+  private Task<Result> _pending;
 
-  internal ChannelLookup(Func<IChannelDirectory> create) => this.create = create;
+  public ChannelLookup(Func<IChannelDirectory> create) => _create = create;
 
-  internal bool Running => pending != null;
+  public bool Running => _pending != null;
 
   // The result in flight will be ignored.
-  internal bool Discarding { get; private set; }
+  public bool Discarding { get; private set; }
 
   // Read only after a successful result.
-  internal string ChannelId => directory.ChannelId;
+  public string ChannelId => _directory.ChannelId;
 
-  internal void Start() => pending = Task.Run(Query);
+  public void Start() => _pending = Task.Run(Query);
 
-  internal void Discard() => Discarding = pending != null;
+  public void Discard() => Discarding = _pending != null;
 
-  internal bool TryFinish(out Result result, out bool discarded)
+  public bool TryFinish(out Result result, out bool discarded)
   {
     result = default;
     discarded = false;
-    if (pending == null || !pending.IsCompleted)
+    if (_pending == null || !_pending.IsCompleted)
       return false;
-    result = pending.GetAwaiter().GetResult();
-    pending = null;
+    result = _pending.GetAwaiter().GetResult();
+    _pending = null;
     discarded = Discarding;
     Discarding = false;
     return true;
   }
 
-  async Task<Result> Query()
+  private async Task<Result> Query()
   {
     try
     {
-      stop.Token.ThrowIfCancellationRequested();
-      directory ??= create();
-      return new Result(await directory.LiveAsync(stop.Token).ConfigureAwait(false));
+      _stop.Token.ThrowIfCancellationRequested();
+      _directory ??= _create();
+      return new Result(await _directory.LiveAsync(_stop.Token).ConfigureAwait(false));
     }
     catch (YouTubeFailure failure)
     {
@@ -76,20 +76,20 @@ internal sealed class ChannelLookup : IDisposable
 
   public void Dispose()
   {
-    var work = pending;
+    var work = _pending;
     // Cancellation can synchronously tear down a socket on Unity Mono.
     _ = Task.Run(async () =>
     {
       try
       {
-        stop.Cancel();
+        _stop.Cancel();
         if (work != null)
           await work.ConfigureAwait(false);
       }
       finally
       {
-        directory?.Dispose();
-        stop.Dispose();
+        _directory?.Dispose();
+        _stop.Dispose();
       }
     });
   }

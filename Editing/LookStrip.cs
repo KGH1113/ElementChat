@@ -1,5 +1,4 @@
 using System;
-using ElementChat.Overlay.Body;
 using ElementChat.Overlay.Settings;
 using ElementKit;
 using ElementUI;

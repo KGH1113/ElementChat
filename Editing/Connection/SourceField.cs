@@ -1,4 +1,3 @@
-using ElementChat.Overlay.Body;
 using ElementUI;
 using static ElementUI.UI;
 using Color = UnityEngine.Color;

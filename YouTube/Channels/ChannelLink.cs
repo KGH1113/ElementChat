@@ -5,7 +5,7 @@ namespace ElementChat.YouTube.Channels;
 // A link to a channel page, or the saved form of one ("channel/", "c/", "user/").
 internal static class ChannelLink
 {
-  static readonly string[] Tabs =
+  private static readonly string[] Tabs =
   {
     "live",
     "streams",
@@ -23,7 +23,7 @@ internal static class ChannelLink
     "search",
   };
 
-  internal static string Reference(string value)
+  public static string Reference(string value)
   {
     // Uri would resolve dot segments into another channel's path.
     if (HasDotSegment(value))
@@ -41,14 +41,14 @@ internal static class ChannelLink
     return parts == null ? null : FromPath(parts);
   }
 
-  static bool HasDotSegment(string value) =>
+  private static bool HasDotSegment(string value) =>
     value.Contains("/./")
     || value.Contains("/../")
     || value.EndsWith("/.", StringComparison.Ordinal)
     || value.EndsWith("/..", StringComparison.Ordinal);
 
   // The decoded path segments, or null when one is empty or unsafe.
-  static string[] Segments(string path)
+  private static string[] Segments(string path)
   {
     if (path.EndsWith("/", StringComparison.Ordinal))
       path = path.Substring(0, path.Length - 1);
@@ -64,7 +64,7 @@ internal static class ChannelLink
   }
 
   // The channel's own segments, optionally followed by one of its tabs.
-  static string FromPath(string[] parts)
+  private static string FromPath(string[] parts)
   {
     string head = parts[0];
     int used;
@@ -94,7 +94,7 @@ internal static class ChannelLink
   }
 
   // One path segment, percent-decoded once. Null when it hides a separator or an escape.
-  static string Decode(string part)
+  private static string Decode(string part)
   {
     string text;
     try

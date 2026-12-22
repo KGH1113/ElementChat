@@ -13,29 +13,29 @@ namespace ElementChat.YouTube.Channels;
 // What a channel page tells: its channel ID and the public web client version.
 internal sealed class ChannelPage
 {
-  static readonly Regex Canonical = new Regex(
+  private static readonly Regex Canonical = new Regex(
     @"rel=""canonical""\s+href=""https://(?:www\.)?youtube\.com/channel/(UC[A-Za-z0-9_-]{22})/?"""
   );
-  static readonly Regex Identifier = new Regex(@"itemprop=""identifier""\s+content=""(UC[A-Za-z0-9_-]{22})""");
-  static readonly byte[] VersionMarker = Encoding.ASCII.GetBytes("\"INNERTUBE_CLIENT_VERSION\"");
-  static readonly byte[] CanonicalMarker = Encoding.ASCII.GetBytes("rel=\"canonical\"");
-  static readonly byte[] IdMarker = Encoding.ASCII.GetBytes("itemprop=\"identifier\"");
-  static readonly byte[] MetadataMarker = Encoding.ASCII.GetBytes("\"channelMetadataRenderer\":{");
-  static readonly byte[] ExternalMarker = Encoding.ASCII.GetBytes("\"externalId\"");
-  static readonly Regex ExternalId = new Regex(@"""externalId""\s*:\s*""(UC[A-Za-z0-9_-]{22})""");
-  bool metadataSeen;
+  private static readonly Regex Identifier = new Regex(@"itemprop=""identifier""\s+content=""(UC[A-Za-z0-9_-]{22})""");
+  private static readonly byte[] VersionMarker = Encoding.ASCII.GetBytes("\"INNERTUBE_CLIENT_VERSION\"");
+  private static readonly byte[] CanonicalMarker = Encoding.ASCII.GetBytes("rel=\"canonical\"");
+  private static readonly byte[] IdMarker = Encoding.ASCII.GetBytes("itemprop=\"identifier\"");
+  private static readonly byte[] MetadataMarker = Encoding.ASCII.GetBytes("\"channelMetadataRenderer\":{");
+  private static readonly byte[] ExternalMarker = Encoding.ASCII.GetBytes("\"externalId\"");
+  private static readonly Regex ExternalId = new Regex(@"""externalId""\s*:\s*""(UC[A-Za-z0-9_-]{22})""");
+  private bool _metadataSeen;
 
-  internal string Version { get; private set; }
-  internal string Id { get; private set; }
+  public string Version { get; private set; }
+  public string Id { get; private set; }
 
   // Set instead of the two above when the page moved.
-  internal string Redirect { get; set; }
+  public string Redirect { get; set; }
 
-  internal bool Complete => Id != null && Version != null;
+  public bool Complete => Id != null && Version != null;
 
   // Stop as soon as both the canonical channel and the public web client
   // version are known. No page-sized byte buffer, decoded text or HTML DOM.
-  internal static async Task<ChannelPage> ReadAsync(HttpResponseMessage response, CancellationToken cancel)
+  public static async Task<ChannelPage> ReadAsync(HttpResponseMessage response, CancellationToken cancel)
   {
     using var abort = YouTubeHttp.AbortOnCancel(response, cancel);
     using var input = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
@@ -71,19 +71,19 @@ internal sealed class ChannelPage
 
   // The markers and captured values are ASCII. Decode only a short window
   // around a match. Overlap keeps tokens split across socket reads intact.
-  internal void Scan(byte[] bytes, int size)
+  public void Scan(byte[] bytes, int size)
   {
     Version ??= Match(bytes, size, VersionMarker, YouTubeHttp.ClientVersion);
     Id ??= Match(bytes, size, CanonicalMarker, Canonical) ?? Match(bytes, size, IdMarker, Identifier);
     if (Id != null)
       return;
     int metadata = bytes.AsSpan(0, size).IndexOf(MetadataMarker);
-    metadataSeen |= metadata >= 0;
-    if (metadataSeen)
+    _metadataSeen |= metadata >= 0;
+    if (_metadataSeen)
       Id = Match(bytes, size, ExternalMarker, ExternalId, Math.Max(0, metadata));
   }
 
-  static string Match(byte[] bytes, int size, byte[] marker, Regex pattern, int start = 0)
+  private static string Match(byte[] bytes, int size, byte[] marker, Regex pattern, int start = 0)
   {
     int index = bytes.AsSpan(start, size - start).IndexOf(marker);
     if (index < 0)

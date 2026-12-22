@@ -16,9 +16,9 @@ namespace ElementChat.Tests.YouTube;
 
 internal static class YouTubeTests
 {
-  const string Video = "abcDEF12345";
+  private const string Video = "abcDEF12345";
 
-  sealed class Fake : HttpMessageHandler
+  private sealed class Fake : HttpMessageHandler
   {
     public int Count;
     public int Status = 200;
@@ -47,7 +47,7 @@ internal static class YouTubeTests
     }
   }
 
-  static void Expect(ConnectionState reason, Action run)
+  private static void Expect(ConnectionState reason, Action run)
   {
     try
     {
@@ -187,7 +187,7 @@ internal static class YouTubeTests
       CheckStream(link).GetAwaiter().GetResult();
   }
 
-  static void CheckRetryAfter()
+  private static void CheckRetryAfter()
   {
     using var response = new HttpResponseMessage(HttpStatusCode.TooManyRequests);
     var clock = new DateTimeOffset(2026, 1, 1, 3, 0, 0, TimeSpan.Zero);
@@ -207,7 +207,7 @@ internal static class YouTubeTests
     Check(ResponseStatus.Failure(response).Reason == ConnectionState.NetworkError, "A 408 remains transient");
   }
 
-  static void CheckStartupBuffer()
+  private static void CheckStartupBuffer()
   {
     const string signal = "fixture_signal_only_0123456789";
     const string configuration = "\"LIVE_CHAT_BASE_TANGO_CONFIG\":{\"apiKey\":\"" + signal + "\"}";
@@ -239,7 +239,7 @@ internal static class YouTubeTests
   }
 
   // Optional online smoke test. Never print messages, IDs, tokens or names.
-  static async Task CheckStream(string link)
+  private static async Task CheckStream(string link)
   {
     using var api = new YouTubeApi();
     var initial = await api.ResolveAsync(YouTubeInput.VideoId(link), default);

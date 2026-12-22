@@ -9,7 +9,7 @@ namespace ElementChat.Tests.YouTube;
 // The follower's parts, each with plain values and no lookup running.
 internal static class FollowPartTests
 {
-  internal static void Run()
+  public static void Run()
   {
     Failures();
     Schedule();
@@ -20,7 +20,7 @@ internal static class FollowPartTests
     Candidates();
   }
 
-  static void Failures()
+  private static void Failures()
   {
     Check(StreamFailures.Cooldown(ConnectionState.Ended, 0) == 120000, "An ended stream rests two minutes");
     Check(
@@ -41,7 +41,7 @@ internal static class FollowPartTests
     );
   }
 
-  static void Schedule()
+  private static void Schedule()
   {
     var schedule = new LookupSchedule();
     Check(schedule.Due(0), "Ask at once");
@@ -80,7 +80,7 @@ internal static class FollowPartTests
     Check(!paused.Due(70999) && paused.Due(71000), "A manual check at most once a second");
   }
 
-  static void History()
+  private static void History()
   {
     var history = new ListingHistory();
     history.Remember(new[] { A });
@@ -91,7 +91,7 @@ internal static class FollowPartTests
     Check(!history.Contains(A), "The ninth forgets the first");
   }
 
-  static void Cooldowns()
+  private static void Cooldowns()
   {
     var cooldowns = new StreamCooldowns();
     Check(cooldowns.Rest("", 5, 1000, false) == 5, "No stream, no rest");
@@ -109,7 +109,7 @@ internal static class FollowPartTests
     Check(!cooldowns.Resting(B, now + 60000), "The history is bounded");
   }
 
-  static void Absence()
+  private static void Absence()
   {
     var grace = new AbsenceGrace();
     Check(!grace.Active && grace.Tolerates(null, 0) && grace.Active, "Start the grace period");
@@ -120,7 +120,7 @@ internal static class FollowPartTests
     Check(grace.Tolerates(C, 23999) && !grace.Tolerates(C, 24000), "The same replacement twice confirms");
   }
 
-  static void Selection()
+  private static void Selection()
   {
     var selection = new StreamSelection();
     Check(selection.Take(new string[0], 0) == Pace.Unchanged && selection.Video == "", "Nothing live");
@@ -140,7 +140,7 @@ internal static class FollowPartTests
     Check(several.Take(new[] { A, B }, 200) == Pace.Starting && several.Video == B, "Skip a resting stream");
   }
 
-  static void Candidates()
+  private static void Candidates()
   {
     var selection = new StreamSelection();
     selection.Take(new[] { A }, 0);

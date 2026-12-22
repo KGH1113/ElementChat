@@ -7,7 +7,7 @@ namespace ElementChat.YouTube.Web;
 // What an unsuccessful response means for the connection, and how long it asks us to wait.
 internal static class ResponseStatus
 {
-  internal static int RetryAfterMs(HttpResponseMessage response)
+  public static int RetryAfterMs(HttpResponseMessage response)
   {
     var retry = response.Headers.RetryAfter;
     // Use the server's own clock when the delay is expressed as an HTTP date.
@@ -15,7 +15,7 @@ internal static class ResponseStatus
     return (int)Math.Min(int.MaxValue, Math.Max(0, Math.Ceiling(delay.GetValueOrDefault().TotalMilliseconds)));
   }
 
-  internal static YouTubeFailure Failure(HttpResponseMessage response)
+  public static YouTubeFailure Failure(HttpResponseMessage response)
   {
     int status = (int)response.StatusCode;
     int ms = RetryAfterMs(response);

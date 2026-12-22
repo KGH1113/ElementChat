@@ -17,13 +17,13 @@ internal sealed class ChatConnection
   private ChatPoller _poller;
 
   // Read on the game thread after the poller's volatile terminal status.
-  internal int RetryAfterMs => _poller?.RetryAfterMs ?? 0;
-  internal bool PushReady => _source?.PushReady == true;
-  internal int Wakeups => _source?.Wakeups ?? 0;
+  public int RetryAfterMs => _poller?.RetryAfterMs ?? 0;
+  public bool PushReady => _source?.PushReady == true;
+  public int Wakeups => _source?.Wakeups ?? 0;
 
   public ConnectionState State => _state;
-  internal string Video { get; }
-  internal Task Completion { get; }
+  public string Video { get; }
+  public Task Completion { get; }
 
   public ChatConnection(string video, Func<IYouTubeApi> create)
   {

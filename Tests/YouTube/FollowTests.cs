@@ -12,7 +12,7 @@ namespace ElementChat.Tests.YouTube;
 
 internal static class FollowTests
 {
-  static void Probe(ChannelFollower f, long now)
+  private static void Probe(ChannelFollower f, long now)
   {
     f.Tick(now);
     Check(f.Checking, "Expected a scheduled lookup at " + now);
@@ -29,7 +29,7 @@ internal static class FollowTests
     );
   }
 
-  static void Selection()
+  private static void Selection()
   {
     var dir = new Listing();
     using var f = new ChannelFollower(() => dir);
@@ -94,7 +94,7 @@ internal static class FollowTests
     Check(multi.Video == B, "Do not prefer disabled chat");
   }
 
-  static void MultipleStreams()
+  private static void MultipleStreams()
   {
     var dir = new Listing { Live = new[] { A } };
     using var f = new ChannelFollower(() => dir);
@@ -177,7 +177,7 @@ internal static class FollowTests
     Check(limit.RetrySeconds(76200) == 90, "A stale directory response can extend a service cooldown");
   }
 
-  static void ServerPause()
+  private static void ServerPause()
   {
     var directory = new Listing { Error = ConnectionState.RateLimited, RetryAfterMs = 125500 };
     using var waiting = new ChannelFollower(() => directory);
@@ -192,7 +192,7 @@ internal static class FollowTests
     Check(waiting.Video == B, "Resume at the service deadline");
   }
 
-  static void FailedReplacement()
+  private static void FailedReplacement()
   {
     foreach (var failure in new[] { ConnectionState.Disabled, ConnectionState.RateLimited, ConnectionState.Forbidden })
     {
@@ -276,7 +276,7 @@ internal static class FollowTests
     Check(alone.Video == B && alone.Candidate == null, "A replacement cannot be its own fallback");
   }
 
-  static void InitialDiscovery()
+  private static void InitialDiscovery()
   {
     var dir = new Listing { Live = new[] { A } };
     using var follower = new ChannelFollower(() => dir);
@@ -294,7 +294,7 @@ internal static class FollowTests
     Check(follower.Video == A && follower.Candidate == null, "Keep one reader for a stable stream");
   }
 
-  static void InterruptedContinuation()
+  private static void InterruptedContinuation()
   {
     var dir = new Listing { Live = new[] { A } };
     using var follower = new ChannelFollower(() => dir);
@@ -322,7 +322,7 @@ internal static class FollowTests
     Check(follower.Video == B, "A replacement does not wait for the archived video");
   }
 
-  static void DelayedChat()
+  private static void DelayedChat()
   {
     foreach (var failure in new[] { ConnectionState.Disabled, ConnectionState.WebChanged, ConnectionState.NotFound })
     {
@@ -368,7 +368,7 @@ internal static class FollowTests
     Check(stable.Video == C, "Two matching alternate results confirm the replacement");
   }
 
-  internal static void Run()
+  public static void Run()
   {
     FollowPartTests.Run();
     Selection();

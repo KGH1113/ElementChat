@@ -12,7 +12,7 @@ internal sealed class YouTubePage
 
   // Invalidation pages sometimes advertise a multi-minute wait. Even a
   // half-open push socket must have a bounded way back to a fresh page.
-  internal const int MaxIntervalMs = 30000;
+  public const int MaxIntervalMs = 30000;
   public string Topic;
   public IReadOnlyList<YouTubeItem> Items = Array.Empty<YouTubeItem>();
 }

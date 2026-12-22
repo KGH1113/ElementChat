@@ -1,4 +1,3 @@
-using System;
 using System.Buffers;
 using System.IO;
 using Newtonsoft.Json;
@@ -9,10 +8,10 @@ namespace ElementChat.YouTube.Web;
 // content or an unbounded set of server-provided strings.
 internal static class WebJson
 {
-  static readonly DefaultJsonNameTable Names = BuildNames();
-  static readonly Buffers Pool = new();
+  private static readonly DefaultJsonNameTable Names = BuildNames();
+  private static readonly Buffers Pool = new();
 
-  static DefaultJsonNameTable BuildNames()
+  private static DefaultJsonNameTable BuildNames()
   {
     var names = new DefaultJsonNameTable();
     const string fields =
@@ -35,7 +34,7 @@ internal static class WebJson
     return names;
   }
 
-  sealed class Buffers : IArrayPool<char>
+  private sealed class Buffers : IArrayPool<char>
   {
     public char[] Rent(int minimumLength) => ArrayPool<char>.Shared.Rent(minimumLength);
 
@@ -46,7 +45,7 @@ internal static class WebJson
     }
   }
 
-  internal static JsonTextReader Open(TextReader input, int depth = 64) =>
+  public static JsonTextReader Open(TextReader input, int depth = 64) =>
     new(input)
     {
       ArrayPool = Pool,
@@ -57,7 +56,7 @@ internal static class WebJson
 
   // Enter on StartObject or after the previous value. On true the reader is
   // on the next value. The caller consumes the entire value, including arrays.
-  internal static bool Property(JsonTextReader json, out string key)
+  public static bool Property(JsonTextReader json, out string key)
   {
     if (!json.Read())
       throw new JsonReaderException();

@@ -5,33 +5,33 @@ namespace ElementChat.YouTube.Channels;
 // after a sustained absence; a new broadcast skips this grace period.
 internal sealed class AbsenceGrace
 {
-  const int GraceMs = 12000,
+  private const int GraceMs = 12000,
     ConfirmMs = 2000;
-  long since = -1;
-  string alternate;
-  long alternateSince;
+  private long _since = -1;
+  private string _alternate;
+  private long _alternateSince;
 
-  internal bool Active => since >= 0;
+  public bool Active => _since >= 0;
 
-  internal void Clear()
+  public void Clear()
   {
-    since = -1;
-    alternate = null;
+    _since = -1;
+    _alternate = null;
   }
 
   // True while the absence is not yet proven. The replacement is the first
   // stream that could be taken instead, or null when there is none.
-  internal bool Tolerates(string replacement, long now)
+  public bool Tolerates(string replacement, long now)
   {
-    if (since < 0)
-      since = now;
+    if (_since < 0)
+      _since = now;
     // Two consecutive listings with another viable room are stronger
     // evidence than an empty index. Still reject a single cached result.
-    if (replacement != alternate)
+    if (replacement != _alternate)
     {
-      alternate = replacement;
-      alternateSince = now;
+      _alternate = replacement;
+      _alternateSince = now;
     }
-    return now - since < GraceMs && (replacement == null || now - alternateSince < ConfirmMs);
+    return now - _since < GraceMs && (replacement == null || now - _alternateSince < ConfirmMs);
   }
 }

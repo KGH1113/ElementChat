@@ -9,34 +9,34 @@ namespace ElementChat.YouTube.LiveChat;
 // names the expected topic, and replaced when the popout hands out another one.
 internal sealed class ChatSignal : IDisposable
 {
-  private readonly YouTubeHttp http;
-  private string config,
-    topic;
-  private ChatPush push;
-  internal string Failure => push?.Failure;
-  internal bool Ready => push?.Ready == true;
-  internal int Wakeups => push?.Wakeups ?? 0;
+  private readonly YouTubeHttp _http;
+  private string _config,
+    _topic;
+  private ChatPush _push;
+  public string Failure => _push?.Failure;
+  public bool Ready => _push?.Ready == true;
+  public int Wakeups => _push?.Wakeups ?? 0;
 
-  internal ChatSignal(YouTubeHttp http) => this.http = http;
+  public ChatSignal(YouTubeHttp http) => _http = http;
 
-  internal void Expect(string signalConfig, string chatTopic)
+  public void Expect(string signalConfig, string chatTopic)
   {
-    if (topic != chatTopic || config != signalConfig)
+    if (_topic != chatTopic || _config != signalConfig)
     {
-      push?.Dispose();
-      push = null;
+      _push?.Dispose();
+      _push = null;
     }
-    config = signalConfig;
-    topic = chatTopic;
+    _config = signalConfig;
+    _topic = chatTopic;
   }
 
-  internal Task WaitAsync(YouTubePage page, Func<int, CancellationToken, Task> delay, CancellationToken cancel)
+  public Task WaitAsync(YouTubePage page, Func<int, CancellationToken, Task> delay, CancellationToken cancel)
   {
-    if (string.IsNullOrEmpty(config) || page.Topic != topic)
+    if (string.IsNullOrEmpty(_config) || page.Topic != _topic)
       return delay(ChatPush.TimeoutMs(page.IntervalMs, false), cancel);
-    push ??= new ChatPush(http, config, page.Topic);
-    return push.WaitAsync(page.IntervalMs, cancel);
+    _push ??= new ChatPush(_http, _config, page.Topic);
+    return _push.WaitAsync(page.IntervalMs, cancel);
   }
 
-  public void Dispose() => push?.Dispose();
+  public void Dispose() => _push?.Dispose();
 }

@@ -13,7 +13,7 @@ public sealed partial class ChatSettings : ISerializationCallbackReceiver
   internal const int CurrentFormat = 1;
 
   [SerializeField]
-  float[] palette;
+  private float[] palette;
 
   // The paints in the order the array holds them, gathered here while saving or loading.
   private Paint[] _paints;

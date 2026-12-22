@@ -22,8 +22,8 @@ internal sealed class ChatSession : IChatSession, IDisposable
   public string Source { get; private set; } = "";
   public bool IsChannel => _channel != null;
   public string Video => _connections.Video;
-  internal bool PushReady => _connections.PushReady;
-  internal int Wakeups => _connections.Wakeups;
+  public bool PushReady => _connections.PushReady;
+  public int Wakeups => _connections.Wakeups;
   public bool Active => _connections.HasCurrent || IsChannel;
   public ConnectionState Status { get; private set; }
   public bool ReplayAvailable => _snapshot.ReplayAvailable;
@@ -107,10 +107,10 @@ internal sealed class ChatSession : IChatSession, IDisposable
   public void Expire() => _snapshot.Expire();
 
   // Shows rows as if a connection had delivered them.
-  internal void Publish(ChatLine[] lines) => _snapshot.Publish(lines);
+  public void Publish(ChatLine[] lines) => _snapshot.Publish(lines);
 
   // A test or preview can give the single video its own transport.
-  internal void Begin(string video, Func<IYouTubeApi> create = null)
+  public void Begin(string video, Func<IYouTubeApi> create = null)
   {
     Disconnect();
     Source = video;
@@ -122,7 +122,7 @@ internal sealed class ChatSession : IChatSession, IDisposable
       _connections.Open(video, create);
   }
 
-  internal void PlacementChanged(bool placed)
+  public void PlacementChanged(bool placed)
   {
     if (!placed)
     {

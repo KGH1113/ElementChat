@@ -15,21 +15,21 @@ namespace ElementChat.Tests.YouTube;
 // Simulate a successful response that ignores all subsequent cancellation.
 internal static class WebCancellationTests
 {
-  sealed class StalledBody : MemoryStream
+  private sealed class StalledBody : MemoryStream
   {
-    readonly bool eof;
-    readonly TaskCompletionSource<int> read = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    internal readonly TaskCompletionSource Reading = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    internal bool Closed;
+    private readonly bool _eof;
+    private readonly TaskCompletionSource<int> _read = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public readonly TaskCompletionSource Reading = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public bool Closed;
 
-    public StalledBody(bool eof) => this.eof = eof;
+    public StalledBody(bool eof) => _eof = eof;
 
     public override bool CanSeek => false;
 
     public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken ignored)
     {
       Reading.TrySetResult();
-      return read.Task;
+      return _read.Task;
     }
 
     public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken ignored = default) =>
@@ -38,25 +38,25 @@ internal static class WebCancellationTests
     protected override void Dispose(bool disposing)
     {
       Closed = true;
-      if (eof)
-        read.TrySetResult(0);
+      if (_eof)
+        _read.TrySetResult(0);
       else
-        read.TrySetException(new IOException("socket closed"));
+        _read.TrySetException(new IOException("socket closed"));
       base.Dispose(disposing);
     }
   }
 
-  sealed class Handler : HttpMessageHandler
+  private sealed class Handler : HttpMessageHandler
   {
-    internal readonly StalledBody Body;
+    public readonly StalledBody Body;
 
-    internal Handler(bool eof) => Body = new StalledBody(eof);
+    public Handler(bool eof) => Body = new StalledBody(eof);
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel) =>
       Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(Body) });
   }
 
-  internal static async Task Run()
+  public static async Task Run()
   {
     foreach (bool eof in new[] { false, true })
     foreach (bool channel in new[] { false, true })

@@ -7,9 +7,9 @@ namespace ElementChat.YouTube.LiveChat;
 // A message renderer as a chat line: its author, their role and what it says.
 internal static class ChatMessageReader
 {
-  internal static bool ValidId(string id) => !string.IsNullOrEmpty(id) && id.Length <= 512;
+  public static bool ValidId(string id) => !string.IsNullOrEmpty(id) && id.Length <= 512;
 
-  internal static YouTubeItem Read(JsonTextReader reader, string type)
+  public static YouTubeItem Read(JsonTextReader reader, string type)
   {
     int start = reader.Depth;
     string id = null,
@@ -88,7 +88,7 @@ internal static class ChatMessageReader
     };
   }
 
-  static int Badges(JsonTextReader reader)
+  private static int Badges(JsonTextReader reader)
   {
     int role = ChatLine.Viewer;
     int start = reader.Depth;

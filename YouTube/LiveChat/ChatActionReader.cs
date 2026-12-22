@@ -6,7 +6,7 @@ namespace ElementChat.YouTube.LiveChat;
 // One entry of a page's actions: a new message, a removal or a ban. Null for anything else.
 internal static class ChatActionReader
 {
-  internal static YouTubeItem Read(JsonTextReader reader)
+  public static YouTubeItem Read(JsonTextReader reader)
   {
     int start = reader.Depth;
     YouTubeItem result = null;

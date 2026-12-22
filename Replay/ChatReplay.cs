@@ -20,7 +20,7 @@ internal sealed class ChatReplay : IChatReplay
     Provider = new ReplayProvider(_recorder, _player);
   }
 
-  internal ReplayProvider Provider { get; }
+  public ReplayProvider Provider { get; }
 
   public bool Available => _connection.Available;
   public bool Playing => _player.Playing;

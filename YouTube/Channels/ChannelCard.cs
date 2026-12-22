@@ -6,18 +6,18 @@ namespace ElementChat.YouTube.Channels;
 // One card of the Live tab, in either of YouTube's two shapes.
 internal struct ChannelCard
 {
-  string id;
-  bool live;
+  private string _id;
+  private bool _live;
 
   // Reads the card the reader stands on. Null unless it carries a live badge.
-  internal static string ReadLiveId(JsonTextReader reader)
+  public static string ReadLiveId(JsonTextReader reader)
   {
     var card = new ChannelCard();
     card.Visit(reader, "row");
-    return card.live ? card.id : null;
+    return card._live ? card._id : null;
   }
 
-  void Visit(JsonTextReader reader, string parent)
+  private void Visit(JsonTextReader reader, string parent)
   {
     if (reader.TokenType == JsonToken.StartArray)
     {
@@ -54,16 +54,16 @@ internal struct ChannelCard
           continue;
         case ("lockupViewModel", "contentId"):
         case ("videoRenderer", "videoId"):
-          id = reader.Value as string;
+          _id = reader.Value as string;
           break;
         case ("thumbnailBadgeViewModel", "badgeStyle"):
-          live |= reader.Value as string == "THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE";
+          _live |= reader.Value as string == "THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE";
           break;
         case ("metadataBadgeRenderer", "style"):
-          live |= reader.Value as string == "BADGE_STYLE_TYPE_LIVE_NOW";
+          _live |= reader.Value as string == "BADGE_STYLE_TYPE_LIVE_NOW";
           break;
         case ("thumbnailOverlayTimeStatusRenderer", "style"):
-          live |= reader.Value as string == "LIVE";
+          _live |= reader.Value as string == "LIVE";
           break;
       }
       reader.Skip();

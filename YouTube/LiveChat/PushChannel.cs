@@ -12,24 +12,24 @@ namespace ElementChat.YouTube.LiveChat;
 // The WebChannel protocol of one topic subscription.
 internal sealed class PushChannel
 {
-  const string Origin = "https://signaler-pa.youtube.com/punctual/";
-  const string Channel = Origin + "multi-watch/channel?VER=8";
-  readonly YouTubeHttp http;
-  readonly string config,
-    topic;
+  private const string Origin = "https://signaler-pa.youtube.com/punctual/";
+  private const string Channel = Origin + "multi-watch/channel?VER=8";
+  private readonly YouTubeHttp _http;
+  private readonly string _config,
+    _topic;
 
-  internal PushChannel(YouTubeHttp http, string config, string topic)
+  public PushChannel(YouTubeHttp http, string config, string topic)
   {
-    this.http = http;
-    this.config = config;
-    this.topic = topic;
+    _http = http;
+    _config = config;
+    _topic = topic;
   }
 
-  static string Escape(string value) => Uri.EscapeDataString(value);
+  private static string Escape(string value) => Uri.EscapeDataString(value);
 
-  static string Nonce() => Guid.NewGuid().ToString("N").Substring(0, 12);
+  private static string Nonce() => Guid.NewGuid().ToString("N").Substring(0, 12);
 
-  static HttpRequestMessage Request(HttpMethod method, string url)
+  private static HttpRequestMessage Request(HttpMethod method, string url)
   {
     var request = new HttpRequestMessage(method, url);
     request.Headers.TryAddWithoutValidation("Origin", "https://www.youtube.com");
@@ -37,7 +37,7 @@ internal sealed class PushChannel
     return request;
   }
 
-  async Task<string> Post(string stage, string url, string content, bool form, CancellationToken cancel)
+  private async Task<string> Post(string stage, string url, string content, bool form, CancellationToken cancel)
   {
     using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel);
     timeout.CancelAfter(12000);
@@ -49,7 +49,7 @@ internal sealed class PushChannel
     );
     if (form)
       request.Headers.TryAddWithoutValidation("X-WebChannel-Content-Type", "application/json+protobuf");
-    using var response = await http.Open(request, timeout.Token).ConfigureAwait(false);
+    using var response = await _http.Open(request, timeout.Token).ConfigureAwait(false);
     if (!response.IsSuccessStatusCode)
       throw new PushChannelError(stage, response);
     return await BoundedBody.ReadAsync(response, 65536, r => r.ReadToEnd(), timeout.Token).ConfigureAwait(false)
@@ -58,14 +58,14 @@ internal sealed class PushChannel
 
   // Runs until the service drops the subscription, which it reports by throwing.
   // notice is called for every read that brought a new message.
-  internal async Task Listen(Action notice, CancellationToken cancel)
+  public async Task Listen(Action notice, CancellationToken cancel)
   {
     // This is the fixed name of the public live chat protocol, shared by all viewers.
     const string client = "youtube_live_chat_web";
-    string descriptor = "null,null,null,[9,5],null,[[\"" + client + "\"],[1],[[[\"" + topic + "\"]]]]";
+    string descriptor = "null,null,null,[9,5],null,[[\"" + client + "\"],[1],[[[\"" + _topic + "\"]]]]";
     string reply = await Post(
         "choose",
-        Origin + "v1/chooseServer?key=" + config,
+        Origin + "v1/chooseServer?key=" + _config,
         "[[" + descriptor + "],null,null,0,0]",
         false,
         cancel
@@ -74,7 +74,7 @@ internal sealed class PushChannel
     string session = (string)JArray.Parse(reply)[0];
     if (string.IsNullOrEmpty(session) || session.Length > 2048)
       throw new InvalidDataException();
-    string url = Channel + "&gsessionid=" + Escape(session) + "&key=" + config;
+    string url = Channel + "&gsessionid=" + Escape(session) + "&key=" + _config;
     string body = "count=1&ofs=0&req0___data__=" + Escape("[[[1,[" + descriptor + ",null,null,1],null,1]]]");
     string hello = await Post(
         "open",
@@ -100,7 +100,7 @@ internal sealed class PushChannel
       using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel);
       timeout.CancelAfter(45000);
       using var request = Request(HttpMethod.Get, back + "&AID=" + frames.Ack + "&zx=" + Nonce());
-      using var response = await http.Open(request, timeout.Token).ConfigureAwait(false);
+      using var response = await _http.Open(request, timeout.Token).ConfigureAwait(false);
       if (!response.IsSuccessStatusCode)
         throw new PushChannelError("read", response);
       using var registration = YouTubeHttp.AbortOnCancel(response, timeout.Token);

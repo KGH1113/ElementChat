@@ -95,10 +95,7 @@ internal sealed class ConnectionText
         "채팅을 읽지 못했어요. 다시 연결해도 계속되면 업데이트를 확인해 주세요.",
         "We couldn't read chat. Reconnect and check for updates if this continues."
       ),
-      ConnectionState.RateLimited when channel && retrySeconds > 0 => _l(
-        $"YouTube 요청 제한으로 {retrySeconds / 60}:{retrySeconds % 60:00} 뒤에 자동으로 다시 확인해요.",
-        $"YouTube is limiting requests. Retrying in {retrySeconds / 60}:{retrySeconds % 60:00}."
-      ),
+      ConnectionState.RateLimited when channel && retrySeconds > 0 => RetryingIn(retrySeconds),
       ConnectionState.RateLimited when channel => _l("다시 확인하는 중…", "Checking again…"),
       ConnectionState.RateLimited => _l(
         "YouTube가 요청을 잠시 막았어요. 잠시 뒤 다시 연결해 주세요.",
@@ -118,6 +115,13 @@ internal sealed class ConnectionText
       ),
       _ => "",
     };
+
+  // Only the shown language is formatted: the line is read every frame while it counts down.
+  [Pure]
+  private string RetryingIn(int seconds) =>
+    _l("ko", "en") == "ko"
+      ? $"YouTube 요청 제한으로 {seconds / 60}:{seconds % 60:00} 뒤에 자동으로 다시 확인해요."
+      : $"YouTube is limiting requests. Retrying in {seconds / 60}:{seconds % 60:00}.";
 
   // The replay switch's own words: they name what is saved, since a shared replay shows it.
   [Pure]

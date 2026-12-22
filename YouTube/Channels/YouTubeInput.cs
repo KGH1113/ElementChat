@@ -9,7 +9,7 @@ namespace ElementChat.YouTube.Channels;
 // - anything else, which is neither.
 internal static class YouTubeInput
 {
-  const int Longest = 2048;
+  private const int Longest = 2048;
 
   public static string VideoId(string input)
   {
@@ -23,7 +23,7 @@ internal static class YouTubeInput
 
   // Normalized channel reference: "@handle", "channel/UC...", "c/name", "user/name", or null.
   // The result is safe to save and passes through Channel() unchanged.
-  internal static string Channel(string input)
+  public static string Channel(string input)
   {
     try
     {
@@ -35,7 +35,7 @@ internal static class YouTubeInput
     }
   }
 
-  static string ParseChannel(string input)
+  private static string ParseChannel(string input)
   {
     string value = Trimmed(input);
     if (value == null || HasBlank(value))
@@ -48,10 +48,10 @@ internal static class YouTubeInput
   }
 
   // Null for text that is empty or too long to be either.
-  static string Trimmed(string input) =>
+  private static string Trimmed(string input) =>
     string.IsNullOrWhiteSpace(input) || input.Length > Longest ? null : input.Trim();
 
-  static bool HasBlank(string value)
+  private static bool HasBlank(string value)
   {
     foreach (char c in value)
       if (c <= ' ' || c == '\\' || c == '\u007f' || c == '\u0085' || char.IsControl(c) || char.IsWhiteSpace(c))
@@ -59,11 +59,11 @@ internal static class YouTubeInput
     return false;
   }
 
-  internal static bool IsChannelId(string id) => id?.Length == 24 && id[0] == 'U' && id[1] == 'C' && Identifier(id);
+  public static bool IsChannelId(string id) => id?.Length == 24 && id[0] == 'U' && id[1] == 'C' && Identifier(id);
 
   public static bool IsVideoId(string id) => id?.Length == 11 && Identifier(id);
 
-  static bool Identifier(string text)
+  private static bool Identifier(string text)
   {
     foreach (char c in text)
       if (!(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '-' || c == '_'))

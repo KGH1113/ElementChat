@@ -9,62 +9,64 @@ namespace ElementChat.YouTube.LiveChat;
 // message content. At most one wake can be pending during an HTTP request.
 internal sealed class ChatPush : IDisposable
 {
-  readonly PushChannel channel;
-  readonly SemaphoreSlim signal = new(0, 1);
-  readonly CancellationTokenSource stop = new();
-  readonly Task loop;
-  volatile bool ready;
-  int wakeups,
-    disposed;
-  public bool Ready => ready;
-  public int Wakeups => Volatile.Read(ref wakeups);
-  internal Task Completion => loop;
-  internal string Failure { get; private set; }
+  private readonly PushChannel _channel;
+  private readonly SemaphoreSlim _signal = new(0, 1);
+  private readonly CancellationTokenSource _stop = new();
+  private readonly Task _loop;
+  private volatile bool _ready;
+  private int _wakeups,
+    _disposed;
+  public bool Ready => _ready;
+  public int Wakeups => Volatile.Read(ref _wakeups);
+  public Task Completion => _loop;
+  public string Failure { get; private set; }
 
   public ChatPush(YouTubeHttp http, string config, string topic, Func<int, CancellationToken, Task> retryDelay = null)
   {
-    channel = new PushChannel(http, config, topic);
-    loop = Listen(stop.Token, retryDelay ?? Task.Delay);
+    _channel = new PushChannel(http, config, topic);
+    _loop = Listen(_stop.Token, retryDelay ?? Task.Delay);
   }
 
   // When notifications are unavailable, a push-only timeout (often two
   // minutes) would make an otherwise healthy chat appear frozen.
-  internal static int TimeoutMs(int interval, bool listening) =>
+  public static int TimeoutMs(int interval, bool listening) =>
     // A healthy socket can still miss individual notifications. Bound the
     // silent interval as well as recovery while the push socket reconnects.
     Math.Min(interval, listening ? 4000 : 2500);
 
-  internal async Task WaitAsync(int interval, CancellationToken cancel)
+  public async Task WaitAsync(int interval, CancellationToken cancel)
   {
     // Allow bursts to settle and cap request rate, even if the channel is noisy.
     const int floor = 400;
     await Task.Delay(floor, cancel).ConfigureAwait(false);
-    if (await signal.WaitAsync(Math.Max(0, TimeoutMs(interval, ready) - floor), cancel).ConfigureAwait(false) && ready)
-      Interlocked.Increment(ref wakeups);
+    if (
+      await _signal.WaitAsync(Math.Max(0, TimeoutMs(interval, _ready) - floor), cancel).ConfigureAwait(false) && _ready
+    )
+      Interlocked.Increment(ref _wakeups);
   }
 
   public void Dispose()
   {
-    if (Interlocked.Exchange(ref disposed, 1) != 0)
+    if (Interlocked.Exchange(ref _disposed, 1) != 0)
       return;
-    stop.Cancel();
-    _ = loop.ContinueWith(_ => stop.Dispose(), TaskScheduler.Default);
+    _stop.Cancel();
+    _ = _loop.ContinueWith(_ => _stop.Dispose(), TaskScheduler.Default);
   }
 
-  void Notice()
+  private void Notice()
   {
     Failure = null;
-    ready = true;
+    _ready = true;
     Wake();
   }
 
-  void Wake()
+  private void Wake()
   {
-    if (signal.CurrentCount == 0)
-      signal.Release();
+    if (_signal.CurrentCount == 0)
+      _signal.Release();
   }
 
-  async Task Listen(CancellationToken cancel, Func<int, CancellationToken, Task> retryDelay)
+  private async Task Listen(CancellationToken cancel, Func<int, CancellationToken, Task> retryDelay)
   {
     int retry = 2000;
     while (!cancel.IsCancellationRequested)
@@ -72,7 +74,7 @@ internal sealed class ChatPush : IDisposable
       int minimum = 0;
       try
       {
-        await channel.Listen(Notice, cancel).ConfigureAwait(false);
+        await _channel.Listen(Notice, cancel).ConfigureAwait(false);
       }
       catch (OperationCanceledException) when (cancel.IsCancellationRequested)
       {
@@ -91,10 +93,10 @@ internal sealed class ChatPush : IDisposable
       }
       finally
       {
-        if (ready)
+        if (_ready)
         {
           retry = 2000;
-          ready = false;
+          _ready = false;
           // A reader may already be waiting on a long push interval. Resume
           // it once on a lost subscription, then use the polling fallback.
           if (!cancel.IsCancellationRequested)

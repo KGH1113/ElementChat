@@ -4,7 +4,7 @@ using ElementUI;
 using static ElementUI.UI;
 using Color = UnityEngine.Color;
 
-namespace ElementChat.Overlay.Body;
+namespace ElementChat.Editing;
 
 /// <summary>
 /// What the chat's editing screen is drawn with beside Element's own parts:

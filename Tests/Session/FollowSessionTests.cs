@@ -14,7 +14,7 @@ namespace ElementChat.Tests.Session;
 // The session following a channel, with a scripted listing and chats.
 internal static class FollowSessionTests
 {
-  static void RateLimit()
+  private static void RateLimit()
   {
     var chats = new ConcurrentDictionary<string, Stream>();
     var dir = new Listing { Live = new[] { A } };
@@ -69,7 +69,7 @@ internal static class FollowSessionTests
     }
   }
 
-  static void SimultaneousLimit()
+  private static void SimultaneousLimit()
   {
     var directory = new Listing { Live = new[] { A } };
     var chats = new ConcurrentDictionary<string, Stream>();
@@ -124,7 +124,7 @@ internal static class FollowSessionTests
     }
   }
 
-  static void Session()
+  private static void Session()
   {
     var dir = new Listing { Live = new[] { A } };
     var chats = new ConcurrentDictionary<string, Stream>();
@@ -292,7 +292,7 @@ internal static class FollowSessionTests
     }
   }
 
-  internal static void Run()
+  public static void Run()
   {
     RateLimit();
     SimultaneousLimit();

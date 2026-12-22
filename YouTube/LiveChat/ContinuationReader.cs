@@ -7,9 +7,9 @@ namespace ElementChat.YouTube.LiveChat;
 // The cursor a chat document offers for its next page, with its pace and push topic.
 internal static class ContinuationReader
 {
-  internal static bool IsToken(string token) => !string.IsNullOrEmpty(token) && token.Length <= 16384;
+  public static bool IsToken(string token) => !string.IsNullOrEmpty(token) && token.Length <= 16384;
 
-  internal static void Read(JsonTextReader reader, YouTubePage page)
+  public static void Read(JsonTextReader reader, YouTubePage page)
   {
     while (reader.Read() && reader.TokenType != JsonToken.EndArray)
     {

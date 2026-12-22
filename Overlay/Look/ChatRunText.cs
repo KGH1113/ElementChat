@@ -1,7 +1,5 @@
-using System.Text;
 using ElementChat.Chat;
 using ElementChat.Overlay.Feed;
-using ElementKit;
 using UnityEngine;
 
 namespace ElementChat.Overlay.Look;

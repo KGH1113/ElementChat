@@ -7,72 +7,72 @@ namespace ElementChat.YouTube.Channels;
 // to read and reports the state. Only the game thread advances it.
 internal sealed class ChannelFollower : IDisposable
 {
-  readonly ChannelLookup lookup;
-  readonly LookupSchedule schedule = new();
-  readonly StreamSelection selection = new();
-  ConnectionState unavailable;
-  long unavailableUntil;
+  private readonly ChannelLookup _lookup;
+  private readonly LookupSchedule _schedule = new();
+  private readonly StreamSelection _selection = new();
+  private ConnectionState _unavailable;
+  private long _unavailableUntil;
 
-  public string Video => selection.Video;
-  internal string Candidate => selection.Candidate;
+  public string Video => _selection.Video;
+  public string Candidate => _selection.Candidate;
   public string ChannelId { get; private set; }
   public ConnectionState State { get; private set; } = ConnectionState.Connecting;
-  internal bool Checking => lookup.Running;
-  internal bool HasJoined => selection.Joined;
+  public bool Checking => _lookup.Running;
+  public bool HasJoined => _selection.Joined;
 
-  public ChannelFollower(Func<IChannelDirectory> create) => lookup = new ChannelLookup(create);
+  public ChannelFollower(Func<IChannelDirectory> create) => _lookup = new ChannelLookup(create);
 
-  public void Joined() => selection.MarkJoined();
+  public void Joined() => _selection.MarkJoined();
 
   public void Tick(long now)
   {
-    if (!lookup.Running)
+    if (!_lookup.Running)
     {
-      if (!schedule.Due(now))
+      if (!_schedule.Due(now))
         return;
-      schedule.Started(now);
-      lookup.Start();
+      _schedule.Started(now);
+      _lookup.Start();
       return;
     }
-    if (!lookup.TryFinish(out var result, out bool discarded))
+    if (!_lookup.TryFinish(out var result, out bool discarded))
       return;
     // A stale lookup cannot select a room, but its Retry-After can still
     // outlast the limit already received by a chat reader.
     if (Shared(result.Failure))
-      schedule.Throttle(now, StreamFailures.Cooldown(result.Failure, result.RetryAfterMs));
+      _schedule.Throttle(now, StreamFailures.Cooldown(result.Failure, result.RetryAfterMs));
     if (discarded)
       return;
     if (result.Videos == null)
     {
       State = result.Failure;
-      schedule.Failed(now, result.Failure);
+      _schedule.Failed(now, result.Failure);
       return;
     }
     Follow(result.Videos, now);
   }
 
-  void Follow(string[] live, long now)
+  private void Follow(string[] live, long now)
   {
-    ChannelId = lookup.ChannelId;
-    var pace = selection.Take(live, now);
+    ChannelId = _lookup.ChannelId;
+    var pace = _selection.Take(live, now);
     if (pace == StreamSelection.Pace.Changing)
-      schedule.WatchChange(now);
+      _schedule.WatchChange(now);
     else if (pace == StreamSelection.Pace.Starting)
-      schedule.WatchStartup(now);
+      _schedule.WatchStartup(now);
     bool selected = Video.Length > 0;
     if (selected)
-      unavailableUntil = 0;
-    schedule.Succeeded(now, selection.Missing, selected);
+      _unavailableUntil = 0;
+    _schedule.Succeeded(now, _selection.Missing, selected);
     State =
       selected ? ConnectionState.Live
-      : now < unavailableUntil && live.Length > 0 ? unavailable
-      : schedule.Hurrying(now) ? ConnectionState.Switching
+      : now < _unavailableUntil && live.Length > 0 ? _unavailable
+      : _schedule.Hurrying(now) ? ConnectionState.Switching
       : ConnectionState.Waiting;
   }
 
-  internal int RetrySeconds(long now) => schedule.RetrySeconds(now);
+  public int RetrySeconds(long now) => _schedule.RetrySeconds(now);
 
-  internal bool CanRefresh(long now) => !lookup.Discarding && !schedule.Throttled(now);
+  public bool CanRefresh(long now) => !_lookup.Discarding && !_schedule.Throttled(now);
 
   public void Refresh(long now)
   {
@@ -80,34 +80,34 @@ internal sealed class ChannelFollower : IDisposable
       return;
     if (Video.Length == 0)
       State = ConnectionState.Connecting;
-    if (!lookup.Running)
-      schedule.Hasten(now);
+    if (!_lookup.Running)
+      _schedule.Hasten(now);
   }
 
-  internal void Promote(long now)
+  public void Promote(long now)
   {
-    selection.Promote(now);
-    schedule.WatchChange(now);
+    _selection.Promote(now);
+    _schedule.WatchChange(now);
     State = ConnectionState.Live;
   }
 
-  internal static bool Shared(ConnectionState reason) => StreamFailures.Shared(reason);
+  public static bool Shared(ConnectionState reason) => StreamFailures.Shared(reason);
 
   // The candidate's chat did not open.
-  internal void Reject(long now, ConnectionState reason, int retryAfterMs = 0)
+  public void Reject(long now, ConnectionState reason, int retryAfterMs = 0)
   {
-    string failed = selection.DropCandidate(now, reason, retryAfterMs);
+    string failed = _selection.DropCandidate(now, reason, retryAfterMs);
     if (failed == null)
       return;
     if (Shared(reason))
     {
       // Both readers must stop. After the service deadline, only restore
       // the former room if a fresh lookup still says it is live.
-      selection.PreferCurrent();
+      _selection.PreferCurrent();
       Lost(now, reason, retryAfterMs);
     }
-    selection.RetryAsHead(reason == ConnectionState.Ended ? null : failed);
-    schedule.WatchChange(now);
+    _selection.RetryAsHead(reason == ConnectionState.Ended ? null : failed);
+    _schedule.WatchChange(now);
   }
 
   // The selected stream's chat is gone.
@@ -117,26 +117,26 @@ internal sealed class ChannelFollower : IDisposable
     string candidate = Candidate;
     // A broken continuation is not proof a video ended. If the channel
     // still lists it, retry just like a newly opened room (2, 4, 8… s).
-    bool opening = reason == ConnectionState.Interrupted || (!selection.Joined && StreamFailures.Unready(reason));
-    long until = selection.Retire(now, cooldown, opening);
-    schedule.WatchChange(now);
+    bool opening = reason == ConnectionState.Interrupted || (!_selection.Joined && StreamFailures.Unready(reason));
+    long until = _selection.Retire(now, cooldown, opening);
+    _schedule.WatchChange(now);
     if (Shared(reason))
     {
-      schedule.Pause(now, cooldown);
-      lookup.Discard();
+      _schedule.Pause(now, cooldown);
+      _lookup.Discard();
     }
     else if (candidate != null)
     {
-      selection.Adopt(candidate);
+      _selection.Adopt(candidate);
       State = ConnectionState.Connecting;
       return;
     }
     else
       Refresh(now);
-    unavailable = StreamFailures.Unavailable(reason);
-    unavailableUntil = unavailable == ConnectionState.Switching ? 0 : until;
-    State = unavailable;
+    _unavailable = StreamFailures.Unavailable(reason);
+    _unavailableUntil = _unavailable == ConnectionState.Switching ? 0 : until;
+    State = _unavailable;
   }
 
-  public void Dispose() => lookup.Dispose();
+  public void Dispose() => _lookup.Dispose();
 }

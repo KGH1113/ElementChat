@@ -14,11 +14,11 @@ namespace ElementChat.YouTube.Web;
 // Never import browser cookies or follow a redirect that the caller did not ask for.
 internal sealed class YouTubeHttp : IDisposable
 {
-  internal const int MaxBodyBytes = 4 * 1024 * 1024;
-  private readonly HttpClient client;
+  public const int MaxBodyBytes = 4 * 1024 * 1024;
+  private readonly HttpClient _client;
 
   // The public web client version a youtube.com page states about itself.
-  internal static readonly Regex ClientVersion = new Regex(
+  public static readonly Regex ClientVersion = new Regex(
     @"""INNERTUBE_CLIENT_VERSION""\s*:\s*""([a-zA-Z0-9_.-]{1,80})"""
   );
 
@@ -34,21 +34,21 @@ internal sealed class YouTubeHttp : IDisposable
 
   public YouTubeHttp(HttpMessageHandler handler)
   {
-    client = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
-    client.DefaultRequestHeaders.TryAddWithoutValidation(
+    _client = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
+    _client.DefaultRequestHeaders.TryAddWithoutValidation(
       "User-Agent",
       "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36"
     );
   }
 
-  public void Dispose() => client.Dispose();
+  public void Dispose() => _client.Dispose();
 
   // Headers only, with no time limit or failure mapping of its own, for a caller
   // that holds a response open and decides what its status means.
-  internal Task<HttpResponseMessage> Open(HttpRequestMessage request, CancellationToken cancel) =>
-    client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancel);
+  public Task<HttpResponseMessage> Open(HttpRequestMessage request, CancellationToken cancel) =>
+    _client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancel);
 
-  internal Task<T> Send<T>(
+  public Task<T> Send<T>(
     HttpRequestMessage request,
     Func<TextReader, T> parse,
     CancellationToken cancel,
@@ -57,7 +57,7 @@ internal sealed class YouTubeHttp : IDisposable
     where T : class =>
     SendStream(request, (response, token) => BoundedBody.ReadAsync(response, maxBytes, parse, token), cancel);
 
-  internal async Task<T> SendStream<T>(
+  public async Task<T> SendStream<T>(
     HttpRequestMessage request,
     Func<HttpResponseMessage, CancellationToken, Task<T>> read,
     CancellationToken cancel,
@@ -104,7 +104,7 @@ internal sealed class YouTubeHttp : IDisposable
 
   // ResponseHeadersRead releases HttpClient's own cancellation hook after the
   // headers. Some Mono streams ignore a token once a socket read is in flight.
-  internal static CancellationTokenRegistration AbortOnCancel(HttpResponseMessage response, CancellationToken cancel) =>
+  public static CancellationTokenRegistration AbortOnCancel(HttpResponseMessage response, CancellationToken cancel) =>
     cancel.Register(
       static state =>
       {

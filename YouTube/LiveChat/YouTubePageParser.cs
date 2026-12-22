@@ -11,7 +11,7 @@ internal static class YouTubePageParser
 {
   // Walk only the selected branches. In particular do not materialize thumbnails,
   // tracking parameters, context menus, banners or the duplicate Super Chat ticker.
-  internal static YouTubePage Parse(TextReader input)
+  public static YouTubePage Parse(TextReader input)
   {
     using var reader = WebJson.Open(input);
     var page = new YouTubePage();

@@ -10,9 +10,9 @@ namespace ElementChat.YouTube.Channels;
 // Finds the page behind a channel reference, following YouTube's own redirects.
 internal static class ChannelResolver
 {
-  internal const string Origin = "https://www.youtube.com/";
+  public const string Origin = "https://www.youtube.com/";
 
-  internal static async Task<ChannelPage> FindAsync(YouTubeHttp web, string path, CancellationToken cancel)
+  public static async Task<ChannelPage> FindAsync(YouTubeHttp web, string path, CancellationToken cancel)
   {
     for (int step = 0; step < 3; step++)
     {
@@ -27,7 +27,7 @@ internal static class ChannelResolver
     throw new YouTubeFailure(ConnectionState.WebChanged);
   }
 
-  static ChannelPage Redirected(Uri location)
+  private static ChannelPage Redirected(Uri location)
   {
     var target = new Uri(new Uri(Origin), location);
     var next = YouTubeInput.Channel(target.AbsoluteUri);
