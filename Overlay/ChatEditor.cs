@@ -247,7 +247,7 @@ internal static class ChatEditor
       Slider(vm.L("크기", "Size"), Bind(() => vm.Settings.FontSize), 14, 40, step: 1),
       ColorPicker(vm.L("글자 색", "Text color"), Bind(() => vm.Settings.TextColor)),
       Slider(vm.L("외곽선", "Outline"), Bind(() => vm.Settings.Outline), 0, ChatLook.OutlineMax, step: .5f),
-      ColorPicker(vm.L("외곽선 색", "Outline color"), Bind(() => vm.Settings.OutlineColor))
+      ColorPicker(vm.L("외곽선 색", "Outline color"), Bind(() => vm.Settings.OutlineColor), gradient: false)
         .Disabled(() => vm.Settings.Outline <= 0)
     );
 
@@ -266,15 +266,15 @@ internal static class ChatEditor
       Toggle(vm.L("이름 뒤에 콜론", "Colon after names"), Bind(() => vm.Settings.Colon))
         .Disabled(() => !vm.Settings.ShowNames),
       Toggle(vm.L("역할 배지", "Role badges"), Bind(() => vm.Settings.Badges)).Disabled(() => !vm.Settings.ShowNames),
-      ColorPicker(vm.L("이름 색", "Name color"), Bind(() => vm.Settings.NameColor))
+      ColorPicker(vm.L("이름 색", "Name color"), Bind(() => vm.Settings.NameColor), gradient: false)
         .Disabled(() => !vm.Settings.ShowNames),
       Toggle(vm.L("역할마다 다른 이름 색", "Color names by role"), Bind(() => vm.Settings.RoleColors))
         .Disabled(() => !vm.Settings.ShowNames),
-      ColorPicker(vm.L("멤버", "Member"), Bind(() => vm.Settings.MemberColor))
+      ColorPicker(vm.L("멤버", "Member"), Bind(() => vm.Settings.MemberColor), gradient: false)
         .Disabled(() => !vm.Settings.ShowNames || (!vm.Settings.RoleColors && !vm.Settings.Badges)),
-      ColorPicker(vm.L("관리자", "Moderator"), Bind(() => vm.Settings.ModeratorColor))
+      ColorPicker(vm.L("관리자", "Moderator"), Bind(() => vm.Settings.ModeratorColor), gradient: false)
         .Disabled(() => !vm.Settings.ShowNames || (!vm.Settings.RoleColors && !vm.Settings.Badges)),
-      ColorPicker(vm.L("채널 주인", "Channel owner"), Bind(() => vm.Settings.OwnerColor))
+      ColorPicker(vm.L("채널 주인", "Channel owner"), Bind(() => vm.Settings.OwnerColor), gradient: false)
         .Disabled(() => !vm.Settings.ShowNames || (!vm.Settings.RoleColors && !vm.Settings.Badges))
     );
 
@@ -297,7 +297,7 @@ internal static class ChatEditor
         .Disabled(() => vm.Settings.ShowBackground),
       ColorPicker(vm.L("슈퍼챗 배경", "Super Chat tint"), Bind(() => vm.Settings.PaidBackground))
         .Disabled(() => !vm.Settings.ShowBackground && !vm.Settings.PaidPlate),
-      ColorPicker(vm.L("슈퍼챗 금액", "Super Chat amount"), Bind(() => vm.Settings.PaidColor))
+      ColorPicker(vm.L("슈퍼챗 금액", "Super Chat amount"), Bind(() => vm.Settings.PaidColor), gradient: false)
     );
 
   // One step back to a new element's settings, whichever tab is open; undo brings the player's own back.

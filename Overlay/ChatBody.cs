@@ -20,9 +20,8 @@ namespace ElementChat;
 /// anything behind it.
 /// </para>
 /// <para>
-/// The element keeps one size, its width and the height of every row full, so
-/// it stays where players put it while messages come and go; with no chat it
-/// draws nothing. A frame without a new message costs one poll that compares
+/// The element keeps its width. Its height follows the wrapped messages and
+/// their individual backgrounds. A frame without a new message costs one poll that compares
 /// references. A new message rewrites one row's words and moves the others
 /// (<see cref="ChatFeed"/>); at most <see cref="ChatLine.Capacity"/> rows are
 /// ever made, each when it first shows.
@@ -42,7 +41,7 @@ internal static class ChatBody
   {
     ChatFeed feed = new();
     Polled<ChatShown> shown = e.Poll(() => Read(feed, e, stage));
-    // A line and two lines of the row font, as layout measures them: what a message may take and what the element keeps.
+    // A line and two lines of the row font, as layout measures them: for badge alignment and the wrap limit.
     State<float> one = new(0);
     State<float> two = new(0);
     return Switch(
@@ -75,7 +74,7 @@ internal static class ChatBody
     return feed.Read(stage.Lines(e.Korean), 0, settings.Rows, 0, settings.FadeTop);
   }
 
-  // The rows from the bottom up, on the side players pick, inside the size the element keeps.
+  // Let the stack measure just the visible rows. Element pins the chosen growth point when the height changes.
   private static View Column(
     ElementContext<ChatSettings> e,
     Polled<ChatShown> shown,
@@ -92,16 +91,7 @@ internal static class ChatBody
       )
       .Frame(
         width: () => ChatLook.Width(e.Settings.Width),
-        minHeight: () =>
-          ChatLook.Height(
-            e.Settings.Rows,
-            twoLines,
-            e.Settings.Spacing,
-            e.Settings.FontSize,
-            e.Settings.ShowBackground || e.Settings.PaidPlate,
-            one.Value,
-            two.Value
-          ),
+        minHeight: () => 1f,
         alignment: right ? Alignment.BottomTrailing : Alignment.BottomLeading
       );
 

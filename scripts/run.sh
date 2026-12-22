@@ -2,29 +2,53 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# Reuse Element's game paths, .env overrides and toolchain without reinstalling Element.
-# shellcheck source=../../scripts/lib/context.sh
-source "$root/../scripts/lib/context.sh"
-out="$ELEMENT_PROJECT_ROOT/build"
-bin="$root/bin/Release"
-test_bin="$root/Tests/bin/Release/net8.0"
-stage="$out/ElementChat"
-destination="$ADOFAI_MODS_DIR/ElementChat"
 case "${1:-help}" in
   build|check|install|package|ui-check) ;;
   help|--help|-h) echo 'Usage: ./scripts/run.sh build|check|ui-check|package|install'; exit 0 ;;
   *) echo "Unknown task: $1" >&2; exit 2 ;;
 esac
 
+cd "$root"
+if [[ -f "$root/.env" ]]; then
+  set -a
+  # shellcheck disable=SC1091
+  source "$root/.env"
+  set +a
+fi
+
+export ADOFAI_DIR="${ADOFAI_DIR:-$HOME/Library/Application Support/Steam/steamapps/common/A Dance of Fire and Ice}"
+export ADOFAI_MODS_DIR="${ADOFAI_MODS_DIR:-$ADOFAI_DIR/Mods}"
+export ADOFAI_MANAGED="${ADOFAI_MANAGED:-$ADOFAI_DIR/ADanceOfFireAndIce.app/Contents/Resources/Data/Managed}"
+export UNITY_MOD_MANAGER_DLL="${UNITY_MOD_MANAGER_DLL:-$ADOFAI_MANAGED/UnityModManager/UnityModManager.dll}"
+if [[ -z "${DOTNET_EXE:-}" ]]; then
+  DOTNET_EXE="$(command -v dotnet || printf '%s/dotnet' "${DOTNET_ROOT:-$HOME/.dotnet}")"
+fi
+
+# Only the Unity integration tests need the host's source tree.
+if [[ "$1" == ui-check || "${ELEMENT_CHAT_TEST_LOCAL_KIT:-0}" == 1 ]]; then
+  export ELEMENT_SOURCE_ROOT="${ELEMENT_SOURCE_ROOT:-$root/../impl-resourcepack}"
+fi
+if [[ "${ELEMENT_CHAT_TEST_LOCAL_KIT:-0}" == 1 ]]; then
+  export ELEMENT_KIT_DLL="${ELEMENT_KIT_DLL:-$ELEMENT_SOURCE_ROOT/build/Element/ElementKit.dll}"
+fi
+if [[ -n "${ELEMENT_SOURCE_ROOT:-}" && -f "$ELEMENT_SOURCE_ROOT/vendor/elementui/analyzers/ElementUI.Analyzers.dll" ]]; then
+  export ELEMENT_UI_ANALYZER="${ELEMENT_UI_ANALYZER:-$ELEMENT_SOURCE_ROOT/vendor/elementui/analyzers/ElementUI.Analyzers.dll}"
+fi
+
+out="$root/build"
+bin="$root/bin/Release"
+test_bin="$root/Tests/bin/Release/net8.0"
+stage="$out/ElementChat"
+destination="$ADOFAI_MODS_DIR/ElementChat"
+
 "$DOTNET_EXE" build "$root/Tests/ElementChat.Tests.csproj" --configuration Release --nologo \
-  -p:AdofaiManaged="$ADOFAI_MANAGED" -p:UnityModManagerDll="$UNITY_MOD_MANAGER_DLL" \
   -m:1 -p:UseSharedCompilation=false -p:NuGetAudit=false
 if [[ "$1" == build ]]; then exit 0; fi
 
 "$DOTNET_EXE" "$test_bin/ElementChat.Tests.dll"
 if [[ "$1" == check ]]; then exit 0; fi
 if [[ "$1" == ui-check ]]; then
-  exec "$root/scripts/ui-check.sh"
+  exec "$root/scripts/ui-check.sh" "$test_bin/ElementKit.dll"
 fi
 
 mkdir -p "$stage"

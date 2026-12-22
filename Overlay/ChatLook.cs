@@ -93,21 +93,6 @@ internal static class ChatLook
   /// </summary>
   public static float TwoLineLimit(float measured, float size) => measured > 0 ? measured : Mathf.Ceil(Size(size) * 3);
 
-  /// <summary>
-  /// The height the element keeps: every row full, so it stays where players
-  /// put it while messages come and go. <paramref name="one"/> and
-  /// <paramref name="two"/> are a line and two lines as measured in the font, 0 before the first layout.
-  /// </summary>
-  public static float Height(int rows, bool twoLines, float spacing, float size, bool background, float one, float two)
-  {
-    int count = Rows(rows);
-    float words =
-      twoLines ? (two > 0 ? two : Mathf.Ceil(Size(size) * 2.6f))
-      : one > 0 ? one
-      : Mathf.Ceil(Size(size) * 1.3f);
-    return count * (words + 2 * PadV(size, background)) + (count - 1) * Gap(spacing);
-  }
-
   /// <summary>Which column draws: bit 0 the rows sit on the right, bit 1 a message may take two lines, bit 2 names run inline.</summary>
   public static int Mode(int align, bool twoLines, int flow) =>
     (align == 1 ? 1 : 0) | (twoLines ? 2 : 0) | (flow == Inline ? 4 : 0);

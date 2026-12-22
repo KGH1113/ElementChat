@@ -1,0 +1,12 @@
+**/bin/
+**/obj/
+/build/
+.env
+.env.*
+!.env.example
+.DS_Store
+.idea/
+.vs/
+*.user
+*.suo
+*.userprefs

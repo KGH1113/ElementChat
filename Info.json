@@ -2,7 +2,7 @@
   "Id": "ElementChat",
   "DisplayName": "ElementChat",
   "Author": "impl",
-  "Version": "0.4.0",
+  "Version": "0.4.1",
   "ManagerVersion": "0.27.0",
   "LoadAfter": ["Element", "TUFReplay"],
   "AssemblyName": "ElementChat.dll",

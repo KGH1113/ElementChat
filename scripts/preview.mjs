@@ -35,5 +35,5 @@ for (const file of files) {
     code = code.replace(/^namespace ([\w.]+);$/m, 'namespace $1\n{') + '\n}\n';
   fs.writeFileSync(path.join(folder, path.basename(file)), code);
 }
-for (const file of ['WebFixture.cs', 'ReplayFixture.cs', 'Editor/ChatPreview.cs', 'Editor/LivePreview.cs', 'Editor/ChannelPreview.cs', 'Editor/CombinedPreview.cs'])
+for (const file of ['WebFixture.cs', 'ReplayFixture.cs', 'Editor/ChatPreview.cs', 'Editor/TabMotionPreview.cs', 'Editor/LivePreview.cs', 'Editor/ChannelPreview.cs', 'Editor/CombinedPreview.cs'])
   fs.copyFileSync(path.join(root, 'Tests', file), path.join(target, 'Editor', path.basename(file)));

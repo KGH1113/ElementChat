@@ -33,8 +33,8 @@ internal static class ChatPresets
   // The Light look's words, dark enough to read on its white rows.
   private static readonly Color LightText = new(.1f, .1f, .12f, 1f);
 
-  // A small preview's width in text sizes. The specimen's widest row is about eleven with its padding.
-  private const float ThumbnailEms = 12;
+  // A small preview's width in text sizes. Allow for the amount, both gaps and bubble padding at small sizes.
+  private const float ThumbnailEms = 13.5f;
 
   /// <summary>
   /// The defaults: nothing behind the rows, white words with a dark edge, a

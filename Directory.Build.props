@@ -1,0 +1,41 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);MSB3277</MSBuildWarningsAsMessages>
+    <!-- ui-check creates an entire Unity project, including C# sources, below build/. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);build/**</DefaultItemExcludes>
+
+    <AdofaiDir Condition="'$(AdofaiDir)' == ''">$(ADOFAI_DIR)</AdofaiDir>
+    <AdofaiDir Condition="'$(AdofaiDir)' == ''">$(HOME)/Library/Application Support/Steam/steamapps/common/A Dance of Fire and Ice</AdofaiDir>
+    <AdofaiManaged Condition="'$(AdofaiManaged)' == ''">$(ADOFAI_MANAGED)</AdofaiManaged>
+    <AdofaiManaged Condition="'$(AdofaiManaged)' == ''">$(AdofaiDir)/ADanceOfFireAndIce.app/Contents/Resources/Data/Managed</AdofaiManaged>
+    <UnityModManagerDll Condition="'$(UnityModManagerDll)' == ''">$(UNITY_MOD_MANAGER_DLL)</UnityModManagerDll>
+    <UnityModManagerDll Condition="'$(UnityModManagerDll)' == ''">$(AdofaiManaged)/UnityModManager/UnityModManager.dll</UnityModManagerDll>
+    <ModsDir>$(ADOFAI_MODS_DIR)</ModsDir>
+    <ModsDir Condition="'$(ModsDir)' == ''">$(AdofaiDir)/Mods</ModsDir>
+    <ElementRuntimeDir Condition="'$(ElementRuntimeDir)' == ''">$(ELEMENT_RUNTIME_DIR)</ElementRuntimeDir>
+  </PropertyGroup>
+
+  <!-- The updater can activate a different runtime from the launcher's Info.json. -->
+  <PropertyGroup Condition="'$(ElementRuntimeDir)' == ''">
+    <_ElementDir>$(ModsDir)/Element</_ElementDir>
+    <_State Condition="Exists('$(_ElementDir)/Runtime/state.json')">$([System.IO.File]::ReadAllText('$(_ElementDir)/Runtime/state.json'))</_State>
+    <_Current>$([System.Text.RegularExpressions.Regex]::Match('$(_State)', '"Current"\s*:\s*"([0-9]+\.[0-9]+\.[0-9]+)"').Groups[1].Value)</_Current>
+    <_Info Condition="'$(_Current)' == '' and Exists('$(_ElementDir)/Info.json')">$([System.IO.File]::ReadAllText('$(_ElementDir)/Info.json'))</_Info>
+    <_Current Condition="'$(_Current)' == ''">$([System.Text.RegularExpressions.Regex]::Match('$(_Info)', '"Version"\s*:\s*"([0-9]+\.[0-9]+\.[0-9]+)"').Groups[1].Value)</_Current>
+    <ElementRuntimeDir Condition="'$(_Current)' != ''">$(_ElementDir)/Runtime/versions/$(_Current)</ElementRuntimeDir>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <ElementKitDll>$(ELEMENT_KIT_DLL)</ElementKitDll>
+    <ElementKitDll Condition="'$(ElementKitDll)' == ''">$(ElementRuntimeDir)/ElementKit.dll</ElementKitDll>
+    <ElementUiDll>$(ElementRuntimeDir)/ElementUI.Core.dll</ElementUiDll>
+  </PropertyGroup>
+  <Target Name="CheckGameReferences" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(UnityModManagerDll)') or !Exists('$(AdofaiManaged)/UnityEngine.CoreModule.dll') or !Exists('$(AdofaiManaged)/Newtonsoft.Json.dll')"
+           Text="Game libraries not found. Set ADOFAI_MANAGED and UNITY_MOD_MANAGER_DLL in ElementChat's .env." />
+    <Error Condition="!Exists('$(ElementKitDll)') or !Exists('$(ElementUiDll)')"
+           Text="ElementKit or ElementUI.Core is missing. Install Element with Kit API 4 or set ELEMENT_RUNTIME_DIR to the folder containing both DLLs." />
+  </Target>
+</Project>

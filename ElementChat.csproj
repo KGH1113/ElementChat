@@ -1,21 +1,18 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <Import Project="../Element/Directory.Build.props" />
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
-    <LangVersion>latest</LangVersion>
-    <Nullable>disable</Nullable>
-    <Version>0.4.0</Version>
+    <Version>0.4.1</Version>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-    <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);MSB3277</MSBuildWarningsAsMessages>
+    <!-- Cached test DLLs would otherwise take precedence over the selected Element runtime. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);Tests/**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Remove="Tests/**/*.cs" />
     <None Update="Info.json" CopyToOutputDirectory="PreserveNewest" />
     <InternalsVisibleTo Include="ElementChat.Tests" />
     <!-- Element owns both assemblies. Private copies break its element discovery. -->
-    <ProjectReference Include="../ElementKit/ElementKit.csproj" Private="false" />
-    <Reference Include="ElementUI.Core" HintPath="../vendor/elementui/ElementUI.Core.dll" Private="false" />
-    <Analyzer Include="../vendor/elementui/analyzers/ElementUI.Analyzers.dll" />
+    <Reference Include="ElementKit" HintPath="$(ElementKitDll)" Private="false" />
+    <Reference Include="ElementUI.Core" HintPath="$(ElementUiDll)" Private="false" />
+    <Analyzer Include="$(ELEMENT_UI_ANALYZER)" Condition="'$(ELEMENT_UI_ANALYZER)' != ''" />
     <Reference Include="UnityModManager" HintPath="$(UnityModManagerDll)" Private="false" />
     <Reference Include="Newtonsoft.Json" HintPath="$(AdofaiManaged)/Newtonsoft.Json.dll" Private="false" />
     <Reference Include="UnityEngine.CoreModule" HintPath="$(AdofaiManaged)/UnityEngine.CoreModule.dll" Private="false" />

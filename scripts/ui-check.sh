@@ -1,26 +1,31 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# shellcheck source=../../scripts/lib/context.sh
-source "$root/../scripts/lib/context.sh"
+host="${ELEMENT_SOURCE_ROOT:?Use ./scripts/run.sh ui-check}"
+project="$host/Element.Unity"
+if [[ ! -f "$host/scripts/ui-preview/prepare.mjs" || ! -d "$project/Assets" ]]; then
+  echo "Unity preview needs Element's test project. Set ELEMENT_SOURCE_ROOT to the Element checkout." >&2
+  exit 1
+fi
+UNITY_EXE="${UNITY_EXE:-/Applications/Unity/Hub/Editor/6000.3.10f1/Unity.app/Contents/MacOS/Unity}"
 
 # A separate Unity project, so font atlas writes and imports never touch Element.Unity.
-fixture="$ELEMENT_PROJECT_ROOT/build/ElementChat.Unity"
-out="$ELEMENT_PROJECT_ROOT/build/ElementChat-preview"
+fixture="$root/build/ElementChat.Unity"
+out="$root/build/ElementChat-preview"
 mkdir -p "$fixture" "$out"
 for folder in Assets Packages ProjectSettings; do
   mkdir -p "$fixture/$folder"
-  cp -R "$ELEMENT_UNITY_PROJECT/$folder/." "$fixture/$folder/"
+  cp -R "$project/$folder/." "$fixture/$folder/"
 done
 target="$fixture/Assets/GeneratedSettingsPreview"
 mkdir -p "$target/Editor"
-node "$ELEMENT_PROJECT_ROOT/scripts/ui-preview/prepare.mjs" "$ELEMENT_PROJECT_ROOT" "$target"
+node "$host/scripts/ui-preview/prepare.mjs" "$host" "$target"
 node "$root/scripts/preview.mjs" "$root" "$target"
 install -m 644 "$ADOFAI_MANAGED/Newtonsoft.Json.dll" "$target/Plugins/"
 export ELEMENT_CHAT_PREVIEW="$out" UI_PREVIEW_SCALE=2 UNITY_MOD_MANAGER_DLL
 unset ELEMENT_CHAT_REPLAY_DLL
 export ELEMENT_CHAT_BIN="$root/bin/Release"
-export ELEMENT_CHAT_KIT_DLL="$ELEMENT_PROJECT_ROOT/ElementKit/bin/Release/ElementKit.dll"
+export ELEMENT_CHAT_KIT_DLL="$1"
 versioned_library() {
   local folder="$ADOFAI_MODS_DIR/$1" version
   if [[ -f "$folder/Info.json" ]]; then
@@ -30,10 +35,6 @@ versioned_library() {
     fi
   fi
 }
-installed_kit="$(versioned_library Element ElementKit)"
-if [[ -n "$installed_kit" && "${ELEMENT_CHAT_TEST_LOCAL_KIT:-0}" != 1 ]]; then
-  ELEMENT_CHAT_KIT_DLL="$installed_kit"
-fi
 ELEMENT_CHAT_REPLAY_DLL="$(versioned_library TUFReplay TUFReplay)"
 export ELEMENT_CHAT_REPLAY_DLL
 if ! "$UNITY_EXE" -batchmode -quit -projectPath "$fixture" \

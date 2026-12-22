@@ -73,6 +73,7 @@ namespace Element.Editor
       finally
       {
         ChatSession.Stop();
+        UiFonts.ReleaseMaterials();
         ElementUI.Runtime.ErrorReported -= RecordUiError;
         ElementUI.Runtime.CheckPlacement = false;
       }
@@ -128,40 +129,16 @@ namespace Element.Editor
       Feed();
       var size = Body(element).sizeDelta;
       bool ko = Korean(name);
-      var line = new ChatLine { Name = "Lumi", Text = ko ? "이번엔 클리어!" : "This is the run!" };
+      var batch = ChatSamples.For(ko).Skip(4).ToArray();
+      var line = batch[0];
       Feed(line);
-      Assert(Words(Body(element)).Any(t => t.Contains(ko ? "이번엔" : "This is")), "Actual live row visible");
-      var batch = new[]
-      {
-        new ChatLine { Name = "aster", Text = ko ? "오늘 선곡 좋다" : "Love the music today" },
-        new ChatLine
-        {
-          Name = "Milo",
-          Text = ko ? "여기부터 집중!" : "Focus time!",
-          Role = ChatLine.Moderator,
-        },
-        new ChatLine
-        {
-          Name = "준",
-          Text = ko
-            ? "이 구간 진짜 많이 연습했는데 드디어 넘겼네요"
-            : "What a clean transition through that last section!",
-        },
-        new ChatLine
-        {
-          Name = "sol",
-          Text = ko ? "잘한다" : "So clean",
-          Role = ChatLine.Member,
-        },
-        new ChatLine
-        {
-          Name = "taro",
-          Text = ko ? "끝까지 가자" : "You got this",
-          Amount = ko ? "₩5,000" : "$5",
-          Role = ChatLine.Paid,
-        },
-        line,
-      };
+      var single = Body(element).sizeDelta;
+      Assert(Words(Body(element)).Any(t => t.Contains(line.Text)), "Actual live row visible");
+      Assert(size.y <= 1f && single.y > size.y && single.y < 50f, "One row has no reserved space: " + single);
+      Rect bounds = element.Bounds;
+      element.SetBounds(new Rect(16, Screen.height - bounds.height - 16, bounds.width, bounds.height));
+      element.CommitLayout(true);
+      float bottom = element.Bounds.yMax;
       var longPaid = Enumerable
         .Range(0, 6)
         .Select(i => new ChatLine
@@ -174,12 +151,15 @@ namespace Element.Editor
         .ToArray();
       Feed(longPaid);
       var tall = Body(element).sizeDelta;
-      Assert((tall - size).sqrMagnitude < 1, "Paid backgrounds must fit without moving the element");
-      Debug.Log($"ELEMENT_CHAT_BOUNDS {name} empty={size} paid={tall} drawn={element.Bounds}");
+      Assert(Mathf.Abs(element.Bounds.yMax - bottom) < 1f, "Bottom stays pinned as paid messages arrive");
       Feed(batch);
-      Assert(Mathf.Abs(Body(element).sizeDelta.x - size.x) < 1f, "Chat keeps its width");
-      Rect bounds = element.Bounds;
-      element.SetBounds(new Rect(16, Screen.height - bounds.height - 16, bounds.width, bounds.height));
+      var mixed = Body(element).sizeDelta;
+      Assert(Mathf.Abs(element.Bounds.yMax - bottom) < 1f, "Bottom stays pinned when rows shrink");
+      Assert(mixed.y > single.y * 6 && mixed.y < tall.y, "Rows use only their actual height including wrapping");
+      Assert(Mathf.Abs(mixed.x - size.x) < 1f && Mathf.Abs(single.x - tall.x) < 1f, "Chat keeps its width");
+      Debug.Log(
+        $"ELEMENT_CHAT_BOUNDS {name} empty={size} one={single} mixed={mixed} paid={tall} drawn={element.Bounds}"
+      );
       SaveFrame(camera, texture, canvases, name + "-game", false);
       for (int i = 0; i < 250; i++)
         Frame();
@@ -214,7 +194,7 @@ namespace Element.Editor
       {
         var next = snapshots[i] = new ChatLine[6];
         Array.Copy(page, 1, next, 0, 5);
-        next[5] = new ChatLine { Name = "viewer" + (i % 10), Text = (ko ? "오늘 선곡 좋아요 " : "Great music ") + i };
+        next[5] = new ChatLine { Name = "viewer" + (i % 10), Text = (ko ? "예시 채팅 " : "Sample message ") + i };
         page = next;
       }
       ElementUI.Runtime.CheckPlacement = false;
@@ -268,7 +248,7 @@ namespace Element.Editor
         {
           var burst = snapshots[i] = new ChatLine[ChatLine.Capacity];
           for (int row = 0; row < burst.Length; row++)
-            burst[row] = new ChatLine { Name = "burst" + i + row, Text = (ko ? "한 번 더 " : "One more ") + i + row };
+            burst[row] = new ChatLine { Name = "burst" + i + row, Text = (ko ? "예시 " : "Sample ") + i + row };
         }
         for (int i = 0; i < 12; i++)
         {
@@ -307,7 +287,8 @@ namespace Element.Editor
         ElementUI.Runtime.CheckPlacement = true;
       }
       Feed();
-      Assert(!Words(Body(element)).Any(t => t.Contains("Lumi")), "Disconnect clears author");
+      Assert(Body(element).sizeDelta.y <= 1f, "Disconnect clears all rows");
+      Assert(Mathf.Abs(element.Bounds.yMax - bottom) < 1f, "Disconnect preserves the growth point");
     }
 
     private static void CheckOutline(Transform parent, OverlayFonts fonts)
@@ -389,7 +370,7 @@ namespace Element.Editor
     {
       RDString.language = language;
       TMP_FontAsset font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Font/MAPLESTORY_OTF_BOLD SDF.asset");
-      var settings = new ElementSettings { ReduceUiMotion = true };
+      var settings = new ElementSettings { ReduceUiMotion = height == 0 };
       SettingsMigrator.Migrate(settings);
       UiTheme.SetHighlight(settings.HighlightColor);
       var host = new OverlayCanvasHost();
@@ -475,6 +456,105 @@ namespace Element.Editor
           Settle();
           SettlePreview(screen);
         }
+        void CheckInspector(Action save)
+        {
+          var column = screen.Column;
+          var inspector = (RectTransform)column.Root.parent;
+          var originalWidth = inspector.rect.width;
+          var editorFrame = Field<EditorFramePanel>(screen, "_frame").Frame;
+          Rect Local(RectTransform view)
+          {
+            var corners = new Vector3[4];
+            view.GetWorldCorners(corners);
+            Vector3 a = editorFrame.InverseTransformPoint(corners[0]);
+            Vector3 b = editorFrame.InverseTransformPoint(corners[2]);
+            return Rect.MinMaxRect(a.x, a.y, b.x, b.y);
+          }
+          var layout = ByName<Pressable>(column.Root, "Option " + L("배치", "Layout"));
+          var label = layout.GetComponentInChildren<TextMeshProUGUI>();
+          label.ForceMeshUpdate();
+          var ink = label.fontSharedMaterial;
+          var glyph = label.textInfo.characterInfo[0];
+          var actual = label.textInfo.meshInfo[glyph.materialReferenceIndex].material;
+          Debug.Log(
+            $"ELEMENT_CHAT_FONT {name} font={label.font.name} glyph={glyph.fontAsset.name} style={label.fontStyle} "
+              + $"base={ink.name} {string.Join(",", ink.shaderKeywords)} glyphMaterial={actual.name} "
+              + $"{string.Join(",", actual.shaderKeywords)} label={Local(label.rectTransform)}"
+          );
+          Assert(label.fontStyle == FontStyles.Normal, "Bold font has no synthetic bold");
+          Assert(!ink.IsKeywordEnabled(ShaderUtilities.Keyword_Underlay), "UI label has no offset shadow");
+          Assert(!actual.IsKeywordEnabled(ShaderUtilities.Keyword_Underlay), "Fallback glyph has no offset shadow");
+          Assert(ink == UiFonts.ControlMaterial(font), "UI font preset is shared");
+          Assert(font.material.IsKeywordEnabled(ShaderUtilities.Keyword_Underlay), "Source font is unchanged");
+          var initial = Local(inspector);
+          var preview = Field<ModPreview>(screen, "_preview").Place;
+          Rect initialPreview = Local(preview);
+          Rect initialChat = Local(PreviewBody(screen));
+          Press(ByName<Pressable>(column.Root, "Option " + L("이름", "Names")));
+          Apply();
+          Press(ByName<Pressable>(column.Root, "Paint " + L("이름 색", "Name color")));
+          Apply();
+          Apply();
+          var tool = Local(column.ToolRoot);
+          var room = Local(inspector);
+          var source = Local((RectTransform)ButtonWith(L("연결", "Connect")).transform);
+          var picker = Local(ByName<RectTransform>(column.ToolRoot, "Color picker"));
+          Debug.Log(
+            $"ELEMENT_CHAT_INSPECTOR {name} before={initial} after={room} tool={tool} picker={picker} source={source}"
+          );
+          save();
+          Assert(
+            Mathf.Abs(room.width - originalWidth) < 1 && Mathf.Abs(room.xMin - initial.xMin) < 1,
+            "Inspector width stays put"
+          );
+          Assert(
+            !column.ToolRoot.GetComponentsInChildren<Pressable>(false).Any(button => button.name == "Make gradient"),
+            "The name picker only offers colors the text can render"
+          );
+          Rect plane = Local(ByName<RectTransform>(column.ToolRoot, "Color square"));
+          Rect hex = Local(ByName<RectTransform>(column.ToolRoot, "HEX color"));
+          var viewport = column.ToolRoot.GetComponentInChildren<UnityEngine.UI.ScrollRect>().viewport;
+          var visible = Local(viewport);
+          Assert(
+            visible.height > 0 && visible.yMax >= plane.yMax && visible.yMin <= hex.yMin,
+            "Visible picker viewport " + visible
+          );
+          Assert(
+            !ByName<RectTransform>(column.ToolRoot, "HSV gradient").GetComponent<CanvasRenderer>().cull,
+            "Picker is rendered"
+          );
+          Assert(plane.yMin > hex.yMax && hex.center.x > plane.xMin && hex.center.x < plane.xMax, "HEX below plane");
+          Assert(plane.xMin >= room.xMin && plane.xMax <= room.xMax, "Color square stays within column");
+          Assert(picker.yMin >= room.yMin - 1 && picker.yMax <= room.yMax + 1, "Color controls fit vertically");
+          Assert(tool.xMin >= room.xMin - 1 && picker.xMin >= room.xMin - 1 && tool.xMax <= room.xMax + 1, "Tool fits");
+          Assert(source.xMax <= tool.xMin, "Source remains beside picker");
+          Assert(Local(preview) == initialPreview, "Opening the paint picker keeps the preview fixed");
+          Rect shownChat = Local(PreviewBody(screen));
+          Assert(
+            initialChat.width > 100
+              && Vector2.Distance(shownChat.size, initialChat.size) < .1f
+              && Vector2.Distance(shownChat.center, initialChat.center) < .1f,
+            $"The rendered chat keeps its scale and position, before={initialChat}, after={shownChat}"
+          );
+          Debug.Log($"ELEMENT_CHAT_FIT {name} before={initialChat} after={shownChat}");
+          foreach (var variant in Field<System.Collections.IList>(screen, "_variants"))
+          {
+            var place = (RectTransform)variant.GetType().GetField("Place").GetValue(variant);
+            Assert(Local(place).xMax <= room.xMin, "Every preview stays outside the inspector");
+          }
+          Press(ByName<Pressable>(column.ToolRoot, "Tool back"));
+          Apply();
+          Apply();
+          Assert(Mathf.Abs(Local(preview).width - initialPreview.width) < 1, "Preview recovers its width on Back");
+          Assert(Mathf.Abs(inspector.rect.width - originalWidth) < 1, "Inspector restores row width");
+          Assert(
+            Vector2.Distance(Local(PreviewBody(screen)).size, initialChat.size) < .1f,
+            "Back keeps the chat scale"
+          );
+          Press(layout);
+          Apply();
+        }
+        string sampleAuthor = ChatSamples.For(Korean(name))[^4].Name;
         if (height != 0)
         {
           foreach (Canvas canvas in canvases)
@@ -491,8 +571,13 @@ namespace Element.Editor
           var frame = Field<EditorFramePanel>(screen, "_frame");
           Assert(frame.ViewWidth == texture.width && frame.ViewHeight == height, "Native editor viewport");
           SaveFrame(camera, texture, texture.width, texture.height, name + "-editor");
-          Assert(Words(PreviewBody(screen)).Any(word => word.Contains("RhythmFox")), "Widescreen preview at " + height);
+          Assert(
+            Words(PreviewBody(screen)).Any(word => word.Contains(sampleAuthor)),
+            "Widescreen preview at " + height
+          );
           Assert(Field<System.Collections.IList>(screen, "_variants").Count == 6, "Widescreen mirror and five presets");
+          CheckChatMotion(screen, camera, texture, name);
+          CheckInspector(() => SaveFrame(camera, texture, texture.width, texture.height, name + "-picker"));
           CheckChannelEditor(
             workspace,
             Apply,
@@ -535,6 +620,7 @@ namespace Element.Editor
           "Source controls appear above the two previews"
         );
         CheckVisibleRows(screen, "Layout");
+        CheckInspector(() => SaveFrame(camera, texture, canvases, name + "-picker"));
         void Tab(string label, string file)
         {
           Press(
@@ -570,7 +656,7 @@ namespace Element.Editor
         Apply();
         Assert(
           Words(PreviewBody(screen)).Any(word => word.Contains(ChatSamples.For(Korean(name))[0].Name))
-            && !Words(PreviewBody(screen)).Any(word => word.Contains("RhythmFox")),
+            && !Words(PreviewBody(screen)).Any(word => word.Contains(sampleAuthor)),
           "The first sample appears alone"
         );
         // Element saves a fresh placement's defaults as JSON on its first button press.
@@ -582,7 +668,7 @@ namespace Element.Editor
         Press(PlaySample());
         Apply();
         Assert(
-          Words(PreviewBody(screen)).Any(word => word.Contains("RhythmFox")),
+          Words(PreviewBody(screen)).Any(word => word.Contains(sampleAuthor)),
           "Stopping the sample restores the full preview"
         );
         var original = Working();
@@ -625,10 +711,10 @@ namespace Element.Editor
         Tab(L("이름", "Names"), "names");
         Press(ButtonWith(L("이름 보이기", "Show names")));
         Apply();
-        Assert(!Words(PreviewBody(screen)).Any(word => word.Contains("RhythmFox")), "Hide name reaches preview");
+        Assert(!Words(PreviewBody(screen)).Any(word => word.Contains(sampleAuthor)), "Hide name reaches preview");
         Call(screen, "Undo");
         Apply();
-        Assert(Words(PreviewBody(screen)).Any(word => word.Contains("RhythmFox")), "Undo returns name to preview");
+        Assert(Words(PreviewBody(screen)).Any(word => word.Contains(sampleAuthor)), "Undo returns name to preview");
         Press(ButtonWith(L("역할마다 다른 이름 색", "Color names by role")));
         Apply();
         Assert(Working().Contains("\"RoleColors\":false"), "Names can share a color");
@@ -638,6 +724,41 @@ namespace Element.Editor
         Press(ButtonWith(L("말풍선 보이기", "Show bubbles")));
         Apply();
         Assert(Working().Contains("\"ShowBackground\":true"), "Show bubbles");
+        string solid = Working();
+        var previewBox = Field<ModPreview>(screen, "_preview").Place;
+        Rect beforePicker = ScreenRectOf(previewBox);
+        void OpenBubbleColor()
+        {
+          Press(ByName<Pressable>(screen.Column.Root, "Paint " + L("말풍선 색", "Bubble color")));
+          Apply();
+          Apply();
+        }
+        void CloseBubbleColor()
+        {
+          Press(ByName<Pressable>(screen.Column.ToolRoot, "Tool back"));
+          Apply();
+          Apply();
+        }
+        OpenBubbleColor();
+        Press(ByName<Pressable>(screen.Column.ToolRoot, "Make gradient"));
+        Apply();
+        Apply();
+        Assert(
+          JsonUtility.FromJson<ChatSettings>(Working()).Background.IsGradient,
+          "Gradient saved in chat appearance"
+        );
+        Assert(ScreenRectOf(previewBox) == beforePicker, "Adding a gradient preserves the chat preview");
+        SaveFrame(camera, texture, canvases, name + "-gradient");
+        CloseBubbleColor();
+        OpenBubbleColor();
+        Assert(
+          ByName<RectTransform>(screen.Column.ToolRoot, "Color bar").gameObject.activeInHierarchy,
+          "Gradient reopened"
+        );
+        CloseBubbleColor();
+        Call(screen, "Undo");
+        Apply();
+        Assert(Working() == solid, "Creating a gradient is one undo step");
         Press(ButtonWith(L("너비 채우기", "Fill the width")));
         Apply();
         Assert(Working().Contains("\"Fill\":true"), "Fill width");
@@ -659,14 +780,22 @@ namespace Element.Editor
           Call(screen, "FitVariants");
           SettlePreview(screen);
           SaveFrame(camera, texture, canvases, name + "-presets-" + fontSize);
-          var cards = workspace
-            .GetComponentsInChildren<TextMeshProUGUI>(false)
-            .Where(t => t.text.Contains(L("카에데", "Kaede")))
-            .ToArray();
-          Assert(
-            cards.Length >= 5 && cards.Count(t => !t.isTextTruncated) >= 5,
-            "Five readable thumbnails at " + fontSize + ", matches " + cards.Length
-          );
+          ChatLine specimen = ChatSamples.Specimen(Korean(name))[1];
+          int cards = 0;
+          foreach (var variant in Field<System.Collections.IList>(screen, "_variants"))
+          {
+            var place = (RectTransform)variant.GetType().GetField("Place").GetValue(variant);
+            var labels = place.GetComponentsInChildren<TextMeshProUGUI>(false);
+            if (!labels.Any(t => t.text.Contains(specimen.Name)))
+              continue;
+            cards++;
+            foreach (var part in new[] { specimen.Name, specimen.Amount, specimen.Text })
+              Assert(
+                labels.Any(t => t.text.Contains(part) && !t.isTextTruncated),
+                "Readable thumbnail " + cards + " at " + fontSize + ", missing " + part
+              );
+          }
+          Assert(cards == 5, "Five readable thumbnails at " + fontSize + ", matches " + cards);
           Call(screen, "Undo");
           Apply();
           Assert(Working() == JsonUtility.ToJson(new ChatSettings()), "Undo size " + fontSize);

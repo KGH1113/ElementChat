@@ -8,6 +8,17 @@ internal static class FeedTests
 {
   public static void Run()
   {
+    foreach (bool korean in new[] { true, false })
+    {
+      ChatLine[] examples = ChatSamples.For(korean);
+      ChatLine[] cards = ChatSamples.Specimen(korean);
+      Check(examples.Length == ChatLine.Capacity && cards.Length == 3, "Full and compact examples");
+      Check(examples == ChatSamples.For(korean) && cards == ChatSamples.Specimen(korean), "Reuse examples");
+      Check(examples.Any(line => line.Text.StartsWith("Lorem ipsum", StringComparison.Ordinal)), "Wrapping example");
+      Check(examples[^2].Role == ChatLine.Paid && examples[^2].Amount.Length > 0, "Paid example");
+      Check(cards[1].Role == ChatLine.Paid && cards[1].Amount.Length > 0, "Compact paid example");
+    }
+
     var editor = new object();
     ChatSession.Update(100);
     SamplePlayback.Toggle(editor, true);

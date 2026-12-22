@@ -23,8 +23,9 @@
 
 - 어두운 화면과 밝은 화면에서 같은 채팅을 비교합니다. **예시**에서 재생 버튼을 누르면 메시지가 하나씩 올라옵니다. **실시간**에서는 연결된 방송을 확인할 수 있습니다. 예시 채팅은 게임과 리플레이에 나오지 않습니다.
 - 아래에서 **외곽선**, **말풍선**, **글자만**, **밝게**, **목록**을 고릅니다. 이미 쓰던 채팅 요소에는 기존 모양이 유지됩니다. 새 기본 스타일을 쓰려면 **외곽선**을 고르세요.
-- **배치**에서 너비와 간격, 메시지 개수, 정렬, 줄 바꿈과 사라질 시간을 조절합니다. **글자**에서는 폰트와 크기, 글자 색과 외곽선을 정합니다.
+- **배치**에서 너비와 간격, 메시지 개수, 정렬, 줄 바꿈과 사라질 시간을 조절합니다. 채팅창의 높이는 현재 표시되는 메시지에 맞춰 달라집니다. 새 메시지가 들어올 때 아래쪽을 고정하려면 **기준점**을 아래쪽으로 설정하세요. **글자**에서는 폰트와 크기, 글자 색과 외곽선을 정합니다.
 - **이름**에서는 이름을 배치하는 방식과 역할별 색, 배지를 조절합니다. **배경**에서는 말풍선과 슈퍼챗의 색과 표시 방식을 정합니다.
+- 말풍선에 여러 색을 넣으려면 **말풍선 색 → 직접 고르기 → 그라데이션 만들기**를 누르세요. 색 막대에서 원하는 위치를 누르면 색을 추가할 수 있습니다. 색을 하나만 남기면 단색으로 돌아갑니다.
 
 ## 채팅이 보이지 않을 때
 
@@ -44,18 +45,23 @@
 
 ## 개발용 확인
 
-Element 저장소의 `ElementChat/`에서 실행합니다. 게임과 Unity 경로는 상위 프로젝트의 `.env` 설정을 따릅니다.
+ElementChat 저장소의 최상위 폴더에서 실행합니다. .NET 8 SDK 이상, 얼불춤, UnityModManager와 ElementKit API 4를 포함한 Element가 필요합니다. 일반 빌드와 테스트, 패키징에는 설치된 Element의 라이브러리를 사용합니다. 이름과 외곽선에서 단색을 고르려면 `ColorPicker`의 `gradient` 옵션이 포함된 ElementKit 4가 필요합니다.
+
+macOS의 Steam 기본 경로가 아니라면 이 저장소의 `.env`에 경로를 지정하세요. [설정 예시](../.env.example)를 복사해 필요한 항목만 바꿀 수 있습니다. 게임 경로는 `ADOFAI_DIR`, 라이브러리와 모드 폴더는 각각 `ADOFAI_MANAGED`와 `ADOFAI_MODS_DIR`입니다. 다른 버전의 Element를 대상으로 빌드할 때는 `ElementKit.dll`과 `ElementUI.Core.dll`이 있는 폴더를 `ELEMENT_RUNTIME_DIR`로 지정하세요.
+
+Unity 통합 검사에는 Element의 테스트 프로젝트와 Unity 에디터가 필요합니다. Element 소스가 `../impl-resourcepack` 이외의 경로에 있다면 `ELEMENT_SOURCE_ROOT`로 지정하세요. 검사에 사용할 Unity 실행 파일은 `UNITY_EXE`로 바꿀 수 있습니다.
 
 | 명령 | 확인하는 내용 |
 | --- | --- |
+| `./scripts/run.sh build` | 모드와 테스트 빌드 |
 | `./scripts/run.sh check` | 빌드, 응답 처리, 연결 종료, 배치, 메모리 할당, 설치된 TUFReplay DLL이 있으면 실제 저장과 재생 |
 | `./scripts/run.sh ui-check` | 별도 Unity 프로젝트에서 배포 DLL 로드, 한국어·영어 편집기 렌더링, 모의 YouTube 응답을 설치된 TUFReplay로 기록·재생, 메모리 할당 측정 |
-| `./scripts/run.sh package` | 빌드와 테스트 후 `../build/ElementChat.zip` 검증 |
+| `./scripts/run.sh package` | 빌드와 테스트 후 `build/ElementChat.zip` 검증 |
 | `./scripts/run.sh install` | 검증한 두 파일만 `Mods/ElementChat`에 설치 |
 
 ElementKit과 ElementUI는 Element가 공급합니다. TUFReplay는 선택 사항입니다.
 
-검사 화면과 로그는 `../build/ElementChat-preview/`에 생성됩니다. 성능 검사는 Unity 에디터의 메인 스레드에서 채팅이 바뀌지 않은 경우와 한 줄 또는 여섯 줄이 바뀐 경우를 구분합니다. 게임 전체의 프레임 시간과 GPU 비용은 포함하지 않습니다.
+검사 화면과 로그는 `build/ElementChat-preview/`에 생성됩니다. 성능 검사는 Unity 에디터의 메인 스레드에서 채팅이 바뀌지 않은 경우와 한 줄 또는 여섯 줄이 바뀐 경우를 구분합니다. 게임 전체의 프레임 시간과 GPU 비용은 포함하지 않습니다.
 
 기본 검사는 모의 응답으로 실행합니다. 다음 환경 변수로 별도 검사를 켤 수 있습니다. 온라인 검사는 채팅 내용과 시청자 이름을 출력하지 않습니다.
 
@@ -68,6 +74,7 @@ ElementKit과 ElementUI는 Element가 공급합니다. TUFReplay는 선택 사�
 | `ELEMENT_CHAT_SOAK_CHANNEL` / `ELEMENT_CHAT_SOAK_SECONDS` | `check`에서 공개 채널을 일정 시간 유지하며 수신과 재연결 횟수, 메모리 할당량 측정 |
 | `ELEMENT_CHAT_LATENCY_STREAM` / `ELEMENT_CHAT_LATENCY_SECONDS` | `check`에서 공개 채널 또는 영상의 새 텍스트 채팅 작성 시각과 응답 본문 도착 시각의 차이를 집계 |
 | `ELEMENT_CHAT_HANDOVER_CHANNEL` | `check`에서 공개 채팅이 3개 이상인 채널의 방송 목록 노출 순서만 모의합니다. 수동 새로고침 없이 자동 검색과 실제 채팅 전환 시간을 분리해 측정하고 배치 복구와 세션 재시작을 확인합니다. |
+| `ELEMENT_CHAT_CAPTURE_MOTION` | `1`로 설정하면 `ui-check`에서 한글·영문 탭 전환을 60fps로 2초씩 캡처합니다. |
 | `ELEMENT_CHAT_UNITY_STREAM` | `ui-check`에서 공개 채널 주소 또는 방송 링크로 Unity Mono 수신 확인 |
 | `ELEMENT_CHAT_STRESS_SECONDS` | `ui-check`에서 1~3,600초 분량의 입력을 초당 480프레임으로 모의 실행. 채팅창을 켠 채 새 메시지가 없을 때와 초당 5건이 들어올 때를 각각 측정 |
-| `ELEMENT_CHAT_TEST_LOCAL_KIT=1` | `ui-check`에서 현재 작업 중인 ElementKit으로 배포 DLL 확인 |
+| `ELEMENT_CHAT_TEST_LOCAL_KIT=1` | `ELEMENT_SOURCE_ROOT`에서 `./scripts/run.sh mod-check`로 만든 `build/Element/ElementKit.dll`로 확인 |
