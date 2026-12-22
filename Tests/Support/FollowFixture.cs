@@ -12,20 +12,20 @@ namespace ElementChat.Tests.Support;
 // A channel listing and chats that a test scripts.
 internal static class FollowFixture
 {
-  internal const string Channel = "UCabcdefghijklmnopqrstuv";
-  internal const string A = "stream-aaaa",
+  public const string Channel = "UCabcdefghijklmnopqrstuv";
+  public const string A = "stream-aaaa",
     B = "stream-bbbb",
     C = "stream-cccc";
 
-  internal sealed class Listing : IChannelDirectory
+  public sealed class Listing : IChannelDirectory
   {
     public string ChannelId => Channel;
-    internal volatile string[] Live = Array.Empty<string>();
-    internal volatile ConnectionState Error;
-    internal int RetryAfterMs;
-    internal volatile bool Closed;
-    internal TaskCompletionSource<string[]> Gate;
-    internal int Calls;
+    public volatile string[] Live = Array.Empty<string>();
+    public volatile ConnectionState Error;
+    public int RetryAfterMs;
+    public volatile bool Closed;
+    public TaskCompletionSource<string[]> Gate;
+    public int Calls;
 
     public Task<string[]> LiveAsync(CancellationToken cancel)
     {
@@ -38,18 +38,18 @@ internal static class FollowFixture
     public void Dispose() => Closed = true;
   }
 
-  internal sealed class Stream : IYouTubeApi
+  public sealed class Stream : IYouTubeApi
   {
-    readonly ConcurrentDictionary<string, Stream> byId;
+    private readonly ConcurrentDictionary<string, Stream> _byId;
     public readonly TaskCompletionSource<YouTubePage> Page = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public readonly TaskCompletionSource<YouTubePage> Next = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public volatile bool Closed;
 
-    public Stream(ConcurrentDictionary<string, Stream> byId) => this.byId = byId;
+    public Stream(ConcurrentDictionary<string, Stream> byId) => _byId = byId;
 
     public Task<string> ResolveAsync(string video, CancellationToken cancel)
     {
-      byId[video] = this;
+      _byId[video] = this;
       return Task.FromResult(video);
     }
 
@@ -58,7 +58,7 @@ internal static class FollowFixture
 
     public void Dispose() => Closed = true;
 
-    internal void Deliver(string message, bool ended = false, int intervalMs = 60000) =>
+    public void Deliver(string message, bool ended = false, int intervalMs = 60000) =>
       Page.SetResult(
         new YouTubePage
         {

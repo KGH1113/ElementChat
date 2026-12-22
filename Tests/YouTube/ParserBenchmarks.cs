@@ -15,7 +15,7 @@ namespace ElementChat.Tests.YouTube;
 // Uses only generated data. Run via ELEMENT_CHAT_BENCHMARK=1 ./scripts/run.sh check.
 internal static class ParserBenchmarks
 {
-  internal static void Run()
+  public static void Run()
   {
     bool report = Environment.GetEnvironmentVariable("ELEMENT_CHAT_BENCHMARK") == "1";
     // Read the live chat document in a large page without allocating a
@@ -60,7 +60,7 @@ internal static class ParserBenchmarks
     MeasureResponse("HTTP 200 rows", burst, 200);
   }
 
-  static long MeasureResponse(string label, string json, int expected, bool report = true)
+  private static long MeasureResponse(string label, string json, int expected, bool report = true)
   {
     byte[] data = Encoding.UTF8.GetBytes(json);
     return Measure(
@@ -80,7 +80,7 @@ internal static class ParserBenchmarks
     );
   }
 
-  static long Measure(string name, Func<int> parse, int count, int iterations = 1000, bool report = true)
+  private static long Measure(string name, Func<int> parse, int count, int iterations = 1000, bool report = true)
   {
     for (int i = 0; i < Math.Min(100, iterations); i++)
       Check(parse() == count, name + " fixture");

@@ -170,8 +170,8 @@ namespace Element.Editor
     // request, decoding, moderation, dispatch, UI and replay paths.
     private sealed class StreamFixture : HttpMessageHandler
     {
-      internal int Requests;
-      internal string Payload;
+      public int Requests;
+      public string Payload;
 
       protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel)
       {

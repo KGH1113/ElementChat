@@ -6,9 +6,9 @@ namespace ElementChat.Tests.YouTube;
 
 internal static class ChannelInputTests
 {
-  const string Id = "UCabcdefghijklmnopqrstuv";
+  private const string Id = "UCabcdefghijklmnopqrstuv";
 
-  static void Same(string input, string expected)
+  private static void Same(string input, string expected)
   {
     string actual = YouTubeInput.Channel(input);
     Check(actual == expected, $"Channel({input ?? "null"}) = {actual ?? "null"}, expected {expected ?? "null"}");

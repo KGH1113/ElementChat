@@ -17,17 +17,17 @@ namespace ElementChat.Tests.YouTube;
 // Never retain chat bodies, print identifiers, or ship this handler in the mod.
 internal static class LiveLatencyTests
 {
-  sealed class Timing : DelegatingHandler
+  private sealed class Timing : DelegatingHandler
   {
-    internal readonly List<long> RequestTimes = new(),
+    public readonly List<long> RequestTimes = new(),
       Times = new(),
       ServerTimes = new();
-    internal int Pages,
+    public int Pages,
       ClockMismatch;
-    internal bool WasPushed;
-    internal readonly List<long> WithPush = new(),
+    public bool WasPushed;
+    public readonly List<long> WithPush = new(),
       ByTimer = new();
-    long latestUs;
+    private long _latestUs;
 
     public Timing()
       : base(
@@ -84,9 +84,9 @@ internal static class LiveLatencyTests
             long created = us / 1000;
             // Count only times newer than the preceding high-water mark.
             // The initial history is skipped entirely.
-            if (us <= latestUs)
+            if (us <= _latestUs)
               continue;
-            latestUs = us;
+            _latestUs = us;
             if (initial)
               continue;
             if (server > 0)
@@ -107,7 +107,7 @@ internal static class LiveLatencyTests
     }
   }
 
-  static void Report(string label, List<long> times)
+  private static void Report(string label, List<long> times)
   {
     if (times.Count == 0)
       return;
@@ -116,7 +116,7 @@ internal static class LiveLatencyTests
     Console.WriteLine($"Latency {label}: n={times.Count}, p50={At(.5)} ms, p95={At(.95)} ms, max={times[^1]} ms");
   }
 
-  internal static async Task Run()
+  public static async Task Run()
   {
     var source = Environment.GetEnvironmentVariable("ELEMENT_CHAT_LATENCY_STREAM");
     if (string.IsNullOrEmpty(source))

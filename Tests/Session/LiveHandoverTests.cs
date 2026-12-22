@@ -15,7 +15,7 @@ namespace ElementChat.Tests.Session;
 // in which the directory lists them are scripted. Never log the chat or IDs.
 internal static class LiveHandoverTests
 {
-  sealed class LiveTab : IChannelDirectory
+  private sealed class LiveTab : IChannelDirectory
   {
     public string ChannelId { get; set; }
     public volatile string[] Listed;
@@ -31,7 +31,7 @@ internal static class LiveHandoverTests
     public void Dispose() { }
   }
 
-  internal static void Run()
+  public static void Run()
   {
     var source = Environment.GetEnvironmentVariable("ELEMENT_CHAT_HANDOVER_CHANNEL");
     if (string.IsNullOrEmpty(source))

@@ -11,23 +11,23 @@ namespace ElementChat.Tests.YouTube;
 
 internal static class PushTests
 {
-  const string Notice = "[[3,[[[[\"1\",[null,[[[null,\"event\"]]]]]]]]]]";
+  private const string Notice = "[[3,[[[[\"1\",[null,[[[null,\"event\"]]]]]]]]]]";
 
-  static string Frame(string body) => body.Length + "\n" + body;
+  private static string Frame(string body) => body.Length + "\n" + body;
 
-  static void Check(bool ok)
+  private static void Check(bool ok)
   {
     if (!ok)
       throw new Exception("Push channel invariant failed");
   }
 
-  sealed class Channel : HttpMessageHandler
+  private sealed class Channel : HttpMessageHandler
   {
     public int Requests;
     public int LimitAt,
       RetrySeconds;
     public HttpStatusCode Limit;
-    int step;
+    private int _step;
     public bool Deny;
     public bool Heartbeat;
     public TaskCompletionSource Drop;
@@ -40,7 +40,7 @@ internal static class PushTests
         return new HttpResponseMessage(HttpStatusCode.Forbidden);
       if (Requests == LimitAt)
       {
-        step = 0;
+        _step = 0;
         var response = new HttpResponseMessage(Limit);
         if (RetrySeconds > 0)
           response.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(
@@ -48,7 +48,7 @@ internal static class PushTests
           );
         return response;
       }
-      if (++step > 3)
+      if (++_step > 3)
       {
         if (Drop != null)
         {
@@ -57,7 +57,7 @@ internal static class PushTests
         }
         await Task.Delay(-1, token);
       }
-      string body = step switch
+      string body = _step switch
       {
         1 => "[\"session\"]",
         2 => Frame("[[0,[\"c\",\"sid\",\"\",8,15,30000]]]"),
@@ -67,7 +67,7 @@ internal static class PushTests
     }
   }
 
-  static async Task ResumeAfterLimit(int stage, HttpStatusCode status, int seconds, int expectedMs, bool cancel)
+  private static async Task ResumeAfterLimit(int stage, HttpStatusCode status, int seconds, int expectedMs, bool cancel)
   {
     using var deadline = new CancellationTokenSource(6000);
     var paused = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);

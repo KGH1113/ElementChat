@@ -17,9 +17,9 @@ namespace ElementChat.Tests.YouTube;
 
 internal static class DirectoryTests
 {
-  internal const string Channel = FollowFixture.Channel;
+  public const string Channel = FollowFixture.Channel;
 
-  internal static string Listing(string title = "Live", string id = Channel)
+  public static string Listing(string title = "Live", string id = Channel)
   {
     object Card(string contentId, string style) =>
       new
@@ -107,14 +107,14 @@ internal static class DirectoryTests
     );
   }
 
-  sealed class DirectoryHandler : HttpMessageHandler
+  private sealed class DirectoryHandler : HttpMessageHandler
   {
-    internal int Requests;
-    internal Uri Redirect;
-    internal string Page;
-    internal HttpStatusCode? RejectFilter;
-    internal int WideRequests;
-    internal Stream Source;
+    public int Requests;
+    public Uri Redirect;
+    public string Page;
+    public HttpStatusCode? RejectFilter;
+    public int WideRequests;
+    public Stream Source;
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel)
     {
@@ -156,7 +156,7 @@ internal static class DirectoryTests
     }
   }
 
-  static void PageScan()
+  private static void PageScan()
   {
     static void Scan(ChannelPage page, string text)
     {
@@ -175,7 +175,7 @@ internal static class DirectoryTests
     Check(unrelated.Id == null, "An ID outside the metadata is not the channel's");
   }
 
-  internal static async Task Run()
+  public static async Task Run()
   {
     PageScan();
     var handler = new DirectoryHandler { Redirect = new Uri("https://www.youtube.com/@moved/streams") };
