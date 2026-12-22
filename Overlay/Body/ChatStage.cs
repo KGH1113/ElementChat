@@ -1,5 +1,6 @@
 using ElementChat.Chat;
 using ElementChat.Overlay.Feed;
+using ElementChat.Overlay.Settings;
 using ElementChat.Session;
 
 namespace ElementChat.Overlay.Body;
@@ -15,16 +16,18 @@ internal sealed class ChatStage
 {
   /// <summary>
   /// The stage of the editing screen that is open: its second scene is another
-  /// element, which shows what this one shows (<see cref="ChatLook.Mirror"/>).
+  /// element, which shows what this one shows (<see cref="ChatSampleMode.Mirror"/>).
   /// Null while no editing screen is open. Game thread only.
   /// </summary>
   public static ChatStage Editing { get; set; }
+
+  private readonly SamplePlayback _arriving = new();
 
   /// <summary>The player asked for the sample while the stream's chat could show.</summary>
   public bool Sample { get; private set; }
 
   /// <summary>Whether the sample's messages are arriving one at a time.</summary>
-  public bool Playing => SamplePlayback.Read(this) != null;
+  public bool Playing => _arriving.Read() != null;
 
   /// <summary>The sample, whatever the stream says.</summary>
   public void ShowSample() => Sample = true;
@@ -34,11 +37,11 @@ internal sealed class ChatStage
   {
     Sample = false;
     if (Playing)
-      SamplePlayback.Toggle(this, korean);
+      _arriving.Toggle(korean);
   }
 
   /// <summary>Starts the sample arriving from its first message, or stops it where it is.</summary>
-  public void Play(bool korean) => SamplePlayback.Toggle(this, korean);
+  public void Play(bool korean) => _arriving.Toggle(korean);
 
   /// <summary>What to show now, oldest first. Reading it tells the session the chat is still looked at.</summary>
   public ChatLine[] Lines(bool korean)
@@ -46,6 +49,6 @@ internal sealed class ChatStage
     ChatLine[] chat = CurrentChat.Session.Display;
     if (chat.Length != 0 && !Sample)
       return chat;
-    return SamplePlayback.Read(this) ?? ChatSamples.For(korean);
+    return _arriving.Read() ?? ChatSamples.For(korean);
   }
 }

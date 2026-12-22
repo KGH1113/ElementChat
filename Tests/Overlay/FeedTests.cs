@@ -23,21 +23,21 @@ internal static class FeedTests
       Check(cards[1].Role == ChatLine.Paid && cards[1].Amount.Length > 0, "Compact paid example");
     }
 
-    var editor = new object();
+    var editor = new SamplePlayback();
     using var session = TestSessions.Create();
     CurrentChat.Session = session;
     session.Tick(100);
-    SamplePlayback.Toggle(editor, true);
-    Check(SamplePlayback.Read(editor).Single().Name == ChatSamples.For(true)[0].Name, "Start at the first sample");
-    Check(SamplePlayback.Read(new object()) == null, "Each preview has a separate sample");
+    editor.Toggle(true);
+    Check(editor.Read().Single().Name == ChatSamples.For(true)[0].Name, "Start at the first sample");
+    Check(new SamplePlayback().Read() == null, "Each preview has a separate sample");
     session.Tick(1250);
-    Check(SamplePlayback.Read(editor).Length == 2, "The next sample arrives");
+    Check(editor.Read().Length == 2, "The next sample arrives");
     Check(session.Display.Length == 0, "Sample never reaches live or replay");
     session.Tick(12000);
-    Check(SamplePlayback.Read(editor) == null, "Sample finishes automatically");
-    SamplePlayback.Toggle(editor, false);
-    SamplePlayback.Toggle(editor, false);
-    Check(SamplePlayback.Read(editor) == null, "Stop the sample at any time");
+    Check(editor.Read() == null, "Sample finishes automatically");
+    editor.Toggle(false);
+    editor.Toggle(false);
+    Check(editor.Read() == null, "Stop the sample at any time");
 
     CurrentChat.Session = IdleChatSession.Instance;
 
