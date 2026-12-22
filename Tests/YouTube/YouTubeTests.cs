@@ -233,7 +233,7 @@ internal static class YouTubeTests
           .Replace("Live chat", "LiVe ChAt")
         + configuration;
       using var response = new HttpResponseMessage { Content = new StringContent(page) };
-      var actual = WebChatStart.ReadAsync(response, default).GetAwaiter().GetResult();
+      var actual = WebChatStartReader.ReadAsync(response, default).GetAwaiter().GetResult();
       Check(
         actual.Token == "live" && actual.Version == "2.20261217.11.00" && actual.SignalConfig == signal,
         "Multibyte prefix, false markers and trailing configuration"

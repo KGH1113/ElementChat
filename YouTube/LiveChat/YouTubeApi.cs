@@ -71,7 +71,7 @@ internal sealed class YouTubeApi : IYouTubeApi
       HttpMethod.Get,
       Origin + "/live_chat?v=" + videoId + "&is_popout=1&hl=en"
     );
-    var initial = await http.SendStream(request, WebChatStart.ReadAsync, cancel).ConfigureAwait(false);
+    var initial = await http.SendStream(request, WebChatStartReader.ReadAsync, cancel).ConfigureAwait(false);
     version = initial.Version;
     string topic = "chat~" + videoId;
     if (expectedTopic != topic || signalConfig != initial.SignalConfig)
@@ -87,7 +87,7 @@ internal sealed class YouTubeApi : IYouTubeApi
   public async Task<YouTubePage> ReadAsync(string chatId, string pageToken, CancellationToken cancel)
   {
     string token = string.IsNullOrEmpty(pageToken) ? chatId : pageToken;
-    if (version == null || !WebChatStart.Valid(token))
+    if (version == null || !ContinuationReader.IsToken(token))
       throw new YouTubeFailure(ConnectionState.WebChanged);
     var payload = new
     {
@@ -109,7 +109,7 @@ internal sealed class YouTubeApi : IYouTubeApi
       request.Content = new StringContent(body, Encoding.UTF8, "application/json");
       try
       {
-        return await http.Send(request, YouTubePage.ParsePage, cancel).ConfigureAwait(false);
+        return await http.Send(request, YouTubePageParser.Parse, cancel).ConfigureAwait(false);
       }
       catch (YouTubeFailure e) when (UseProjection && e.StatusCode == 400)
       {
