@@ -19,6 +19,7 @@ internal static class ChannelInputTests
   public static void Run()
   {
     VideoLinks();
+    Parts();
     Same("@handle", "@handle");
     Same("  @Han.dle_-1  ", "@Han.dle_-1");
     Same("@하늘빛", "@하늘빛");
@@ -114,6 +115,25 @@ internal static class ChannelInputTests
     Check(YouTubeInput.VideoId("https://www.youtube.com/watch?v=abcDEF12345") == "abcDEF12345", "VideoId unchanged");
     Check(YouTubeInput.VideoId("@handle") == null, "A bare handle is not a video");
     Console.WriteLine("PASS  channel input");
+  }
+
+  // Each kind of input has its own reader.
+  private static void Parts()
+  {
+    Check(YouTubeUrl.TryParse("youtube.com/@a", out var uri) && uri.Scheme == "https", "The scheme may be left out");
+    Check(
+      !YouTubeUrl.TryParse("ftp://youtube.com", out _)
+        && !YouTubeUrl.TryParse("https://u@youtube.com", out _)
+        && !YouTubeUrl.TryParse("https://youtube.com:81", out _),
+      "Only plain web addresses"
+    );
+    Check(YouTubeUrl.IsSite("m.youtube.com") && !YouTubeUrl.IsSite("youtu.be"), "Channel pages are on the site");
+    Check(VideoLink.Id("youtu.be/abcDEF12345") == "abcDEF12345", "Short link");
+    Check(VideoLink.Id("youtube.com/watch?v=short&v=abcDEF12345") == null, "Only the first v counts");
+    Check(ChannelLink.Reference("c/MyName/live") == "c/MyName", "Saved form with a tab");
+    Check(ChannelLink.Reference("youtube.com/watch") == null, "Not a channel page");
+    Check(ChannelName.Handle("@강") == "@강" && ChannelName.Handle("@ab") == null, "Handle lengths");
+    Check(ChannelName.IsLegacy("a") && !ChannelName.IsLegacy("a.b"), "Legacy names have no dots");
   }
 
   private static void VideoLinks()
