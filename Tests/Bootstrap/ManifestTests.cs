@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Reflection;
 using System.Text.Json;
+using ElementChat.Bootstrap;
 using ElementChat.Overlay;
 using ElementChat.Overlay.Settings;
 using ElementChat.Session;
@@ -35,6 +36,7 @@ internal static class ManifestTests
         && !element.ScreenSurface,
       "ElementKit registration"
     );
+    Check(Read("Id") + "/" + element.Key == OverlayPlacement.TemplateId, "placements are looked up under the element");
     Check(
       Array.TrueForAll(
         typeof(ChatSettings).GetFields(),

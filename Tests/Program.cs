@@ -27,6 +27,10 @@ internal static class Program
     ReplayTests.Run();
     FeedTests.Run();
     PaletteTests.Run();
+    RememberedChannelTests.Run();
+    PlacementPauseTests.Run();
+    ChatSnapshotTests.Run();
+    ChatConnectionsTests.Run();
     ChatSessionTests.Run();
     FollowTests.Run();
     FollowSessionTests.Run();

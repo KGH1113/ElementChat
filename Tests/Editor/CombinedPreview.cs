@@ -43,11 +43,7 @@ namespace Element.Editor
         "Combined fixture includes the default rules, chat and viewer"
       );
 
-      var publish = typeof(ChatSession).GetMethod(
-        "Publish",
-        System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic
-      );
-      var send = (Action<ChatLine[]>)publish.CreateDelegate(typeof(Action<ChatLine[]>), _session);
+      Action<ChatLine[]> send = _session.Publish;
       var snapshots = new ChatLine[24][];
       var rows = Enumerable
         .Range(0, 30)

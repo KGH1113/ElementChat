@@ -11,9 +11,11 @@ namespace ElementChat.Overlay;
 /// its <see cref="ChatSettings"/>; it only reads the session's chat
 /// (<see cref="IChatSession.Display"/>), so nothing else in the mod touches this class.
 /// </summary>
-[Element("youtube-chat", "YouTube 실시간 채팅", "YouTube live chat", Scales = true)]
+[Element(ChatElement.Key, "YouTube 실시간 채팅", "YouTube live chat", Scales = true)]
 public sealed class ChatElement : OverlayElement<ChatSettings>
 {
+  internal const string Key = "youtube-chat";
+
   // Element makes the editing screen on the element whose body is its preview, so both read one stage.
   private readonly ChatStage _stage = new();
 

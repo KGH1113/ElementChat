@@ -135,10 +135,6 @@ namespace Element.Editor
       string name
     )
     {
-      var publish = typeof(ChatSession).GetMethod(
-        "Publish",
-        System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic
-      );
       void Frame()
       {
         _session.Tick();
@@ -146,7 +142,7 @@ namespace Element.Editor
       }
       void Feed(params ChatLine[] lines)
       {
-        publish.Invoke(_session, new object[] { lines });
+        _session.Publish(lines);
         for (int i = 0; i < 4; i++)
         {
           Frame();
@@ -214,7 +210,7 @@ namespace Element.Editor
       Debug.Log($"ELEMENT_CHAT_UPDATE {name} {frames} steady frames, {count} allocation calls, {micros:F2} us/frame");
       // A realistic steady stream appends one message and reuses five rows.
       // Measure a complete UI pass as well as the separate recording test in .NET.
-      var deliver = (Action<ChatLine[]>)publish.CreateDelegate(typeof(Action<ChatLine[]>), _session);
+      Action<ChatLine[]> deliver = _session.Publish;
       var snapshots = new ChatLine[72][];
       var page = batch;
       for (int i = 0; i < snapshots.Length; i++)
