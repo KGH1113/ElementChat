@@ -2,7 +2,6 @@ using ElementChat.Chat;
 using ElementChat.Overlay.Settings;
 using ElementKit;
 using ElementUI;
-using static ElementKit.EditorParts;
 using static ElementUI.UI;
 
 namespace ElementChat.Editing.Inspector;

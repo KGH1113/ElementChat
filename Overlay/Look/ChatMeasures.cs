@@ -1,4 +1,3 @@
-using ElementChat.Chat;
 using ElementChat.Overlay.Feed;
 using ElementUI;
 using UnityEngine;

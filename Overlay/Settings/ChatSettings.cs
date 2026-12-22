@@ -8,7 +8,7 @@ namespace ElementChat.Overlay.Settings;
 /// <summary>
 /// What players change on the chat element. Element saves it with the layout
 /// and profiles, so nothing here names a stream. The connection
-/// is the session's (<see cref="ConnectionPanel"/>). The field initializers are
+/// is the session's (the editing screen's <c>ConnectionPanel</c>). The field initializers are
 /// the defaults, the Outline look (<see cref="ChatPresets.Outline"/>): no
 /// background, white words with a dark edge, a name, a colon and its message
 /// as one run, a small badge for each role.
@@ -32,7 +32,7 @@ public sealed partial class ChatSettings
 {
   // ---- Messages ----
 
-  /// <summary>How many messages show at once, the newest at the bottom: 1 to <see cref="ChatLine.Capacity"/>.</summary>
+  /// <summary>How many messages show at once, the newest at the bottom: 1 to <see cref="Chat.ChatLine.Capacity"/>.</summary>
   public int Rows = 6;
 
   /// <summary>A long message wraps onto a second line; off, every message keeps to one line.</summary>
