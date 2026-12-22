@@ -1,6 +1,7 @@
 using System;
 using ElementChat.Tests.Bootstrap;
 using ElementChat.Tests.Chat;
+using ElementChat.Tests.Editing;
 using ElementChat.Tests.Overlay;
 using ElementChat.Tests.Replay;
 using ElementChat.Tests.Session;
@@ -16,6 +17,7 @@ internal static class Program
     ManifestTests.Run();
     ChatTextTests.Run();
     ChannelInputTests.Run();
+    ConnectionTests.Run();
     DirectoryTests.Run().GetAwaiter().GetResult();
     YouTubeTests.Run();
     WebCancellationTests.Run().GetAwaiter().GetResult();

@@ -1,5 +1,6 @@
 using System;
 using ElementChat.Chat;
+using ElementChat.Editing.Connection;
 using ElementChat.Overlay.Body;
 using ElementChat.Overlay.Look;
 using ElementChat.Overlay.Settings;
@@ -172,7 +173,7 @@ internal static class ChatEditor
               : vm.L("예시 메시지가 차례로 올라와요", "Plays the sample arriving, one message at a time")
           ),
         Spacer(),
-        ConnectionPanel.Recording(vm)
+        ReplaySwitch.Body(vm)
       )
       .Padding(new Insets(0, 10, 0, 12))
       .Frame(maxWidth: Unbounded, height: ChatChrome.FootHeight);
