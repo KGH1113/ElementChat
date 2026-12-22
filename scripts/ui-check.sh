@@ -24,7 +24,7 @@ node "$root/scripts/preview.mjs" "$root" "$target"
 install -m 644 "$ADOFAI_MANAGED/Newtonsoft.Json.dll" "$target/Plugins/"
 export ELEMENT_CHAT_PREVIEW="$out" UI_PREVIEW_SCALE=2 UNITY_MOD_MANAGER_DLL
 unset ELEMENT_CHAT_REPLAY_DLL
-export ELEMENT_CHAT_BIN="$root/bin/Release"
+export ELEMENT_CHAT_BIN="$root/ElementChat/bin/Release"
 export ELEMENT_CHAT_KIT_DLL="$1"
 versioned_library() {
   local folder="$ADOFAI_MODS_DIR/$1" version

@@ -117,27 +117,21 @@ internal static class ArchitectureTests
   private static string Namespace(string file) =>
     file.Contains('/') ? file.Substring(0, file.LastIndexOf('/')).Replace('/', '.') : "";
 
-  // The tests run from the repository's build output.
+  // The mod's folder. The tests run from their build output, in the folder beside it.
   private static string Root()
   {
     var folder = new DirectoryInfo(AppContext.BaseDirectory);
-    while (folder != null && !File.Exists(Path.Combine(folder.FullName, "ElementChat.csproj")))
+    while (folder != null && !File.Exists(Path.Combine(folder.FullName, "ElementChat", "ElementChat.csproj")))
       folder = folder.Parent;
-    Check(folder != null, "the sources are not above the tests");
-    return folder.FullName;
+    Check(folder != null, "the sources are not beside the tests");
+    return Path.Combine(folder.FullName, "ElementChat");
   }
 
-  // The mod's sources, as paths from the root with forward slashes.
-  private static List<string> Sources(string root)
-  {
-    var ignored = new[] { "Tests", "bin", "obj", "build" };
-    var folders = Directory
-      .GetDirectories(root)
-      .Where(folder => !ignored.Contains(Path.GetFileName(folder)) && !Path.GetFileName(folder).StartsWith("."));
-    return folders
-      .SelectMany(folder => Directory.GetFiles(folder, "*.cs", SearchOption.AllDirectories))
-      .Concat(Directory.GetFiles(root, "*.cs"))
+  // The mod's sources, as paths from its folder with forward slashes, without what the build generates.
+  private static List<string> Sources(string root) =>
+    Directory
+      .GetFiles(root, "*.cs", SearchOption.AllDirectories)
       .Select(file => Path.GetRelativePath(root, file).Replace('\\', '/'))
+      .Where(file => !file.StartsWith("bin/") && !file.StartsWith("obj/"))
       .ToList();
-  }
 }
