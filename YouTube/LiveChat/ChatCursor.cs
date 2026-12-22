@@ -4,21 +4,21 @@ namespace ElementChat.YouTube.LiveChat;
 // a fresh popout; only a page that continues again allows another replacement.
 internal sealed class ChatCursor
 {
-  private bool restarted;
+  private bool _restarted;
 
   // Null until the popout has been asked.
-  internal string ChatId { get; set; }
-  internal string Token { get; private set; }
+  public string ChatId { get; set; }
+  public string Token { get; private set; }
 
-  internal void Advance(string next) => Token = next;
+  public void Advance(string next) => Token = next;
 
-  internal void Confirm() => restarted = false;
+  public void Confirm() => _restarted = false;
 
-  internal bool TryRestart()
+  public bool TryRestart()
   {
-    if (restarted)
+    if (_restarted)
       return false;
-    restarted = true;
+    _restarted = true;
     ChatId = Token = null;
     return true;
   }

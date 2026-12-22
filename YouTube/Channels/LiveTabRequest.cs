@@ -8,17 +8,17 @@ namespace ElementChat.YouTube.Channels;
 // The request for a channel's Live tab, with or without the fields projection.
 internal static class LiveTabRequest
 {
-  internal const int MaxFilteredBytes = 128 * 1024;
-  const string StreamsTab = "EgdzdHJlYW1z8gYECgJ6AA%3D%3D";
-  const string Fields =
+  public const int MaxFilteredBytes = 128 * 1024;
+  private const string StreamsTab = "EgdzdHJlYW1z8gYECgJ6AA%3D%3D";
+  private const string Fields =
     "contents/twoColumnBrowseResultsRenderer/tabs/tabRenderer(selected,title,content/richGridRenderer/contents/richItemRenderer/content("
     + "lockupViewModel(contentId,contentImage/thumbnailViewModel/overlays/thumbnailBottomOverlayViewModel/badges/thumbnailBadgeViewModel/badgeStyle),"
     + "videoRenderer(videoId,badges/metadataBadgeRenderer/style,thumbnailOverlays/thumbnailOverlayTimeStatusRenderer/style))),metadata/channelMetadataRenderer/externalId";
-  const string BrowseUrl = ChannelResolver.Origin + "youtubei/v1/browse?prettyPrint=false";
-  static readonly Uri Browse = new(BrowseUrl + "&fields=" + Uri.EscapeDataString(Fields));
-  static readonly Uri FullBrowse = new(BrowseUrl);
+  private const string BrowseUrl = ChannelResolver.Origin + "youtubei/v1/browse?prettyPrint=false";
+  private static readonly Uri Browse = new(BrowseUrl + "&fields=" + Uri.EscapeDataString(Fields));
+  private static readonly Uri FullBrowse = new(BrowseUrl);
 
-  internal static string Body(string channelId, string clientVersion) =>
+  public static string Body(string channelId, string clientVersion) =>
     JsonConvert.SerializeObject(
       new
       {
@@ -36,7 +36,7 @@ internal static class LiveTabRequest
       }
     );
 
-  internal static HttpRequestMessage Create(string body, bool filtered) =>
+  public static HttpRequestMessage Create(string body, bool filtered) =>
     new(HttpMethod.Post, filtered ? Browse : FullBrowse)
     {
       Content = new StringContent(body, Encoding.UTF8, "application/json"),

@@ -7,12 +7,12 @@ namespace ElementChat.YouTube.LiveChat;
 // Scan the envelope without building an object tree for every notification.
 internal sealed class PushFrames
 {
-  char[] frame = new char[1024];
-  int length,
-    used;
-  bool body;
+  private char[] _frame = new char[1024];
+  private int _length,
+    _used;
+  private bool _body;
   public long Ack { get; private set; }
-  public bool Complete => !body && length == 0;
+  public bool Complete => !_body && _length == 0;
 
   public bool Feed(char[] buffer, int count)
   {
@@ -20,26 +20,26 @@ internal sealed class PushFrames
     for (int i = 0; i < count; i++)
     {
       char c = buffer[i];
-      if (!body)
+      if (!_body)
       {
         if (c == '\n')
         {
-          body = length != 0;
+          _body = _length != 0;
           continue;
         }
-        if (c < '0' || c > '9' || (length = length * 10 + c - '0') > 65536)
+        if (c < '0' || c > '9' || (_length = _length * 10 + c - '0') > 65536)
           throw new InvalidDataException();
       }
       else
       {
-        if (used == frame.Length)
-          Array.Resize(ref frame, frame.Length * 2);
-        frame[used++] = c;
-        if (used != length)
+        if (_used == _frame.Length)
+          Array.Resize(ref _frame, _frame.Length * 2);
+        _frame[_used++] = c;
+        if (_used != _length)
           continue;
         changed |= Inspect();
-        body = false;
-        length = used = 0;
+        _body = false;
+        _length = _used = 0;
       }
     }
     return changed;
@@ -47,9 +47,9 @@ internal sealed class PushFrames
 
   // A batch may contain a duplicated message followed by a fresh noop.
   // Only an advancing envelope whose own payload carries a notice can wake us.
-  bool Inspect()
+  private bool Inspect()
   {
-    ReadOnlySpan<char> text = frame.AsSpan(0, used);
+    ReadOnlySpan<char> text = _frame.AsSpan(0, _used);
     int depth = 0;
     bool quoted = false,
       fresh = false,
@@ -106,13 +106,13 @@ internal sealed class PushFrames
     return changed;
   }
 
-  static void SkipSpace(ReadOnlySpan<char> text, ref int offset)
+  private static void SkipSpace(ReadOnlySpan<char> text, ref int offset)
   {
     while (offset < text.Length && char.IsWhiteSpace(text[offset]))
       offset++;
   }
 
-  static bool Consume(ReadOnlySpan<char> text, ref int offset, string token)
+  private static bool Consume(ReadOnlySpan<char> text, ref int offset, string token)
   {
     SkipSpace(text, ref offset);
     if (!text.Slice(offset).StartsWith(token.AsSpan()))

@@ -5,22 +5,22 @@ namespace ElementChat.YouTube.LiveChat;
 // Doubling pauses between failed reads, and a limit on how many in a row.
 internal sealed class NetworkBackoff
 {
-  private int pause = 1000;
-  private int failures;
+  private int _pause = 1000;
+  private int _failures;
 
   // False once the connection should be given up.
-  internal bool TryNext(out int ms)
+  public bool TryNext(out int ms)
   {
-    ms = pause;
-    if (++failures >= 6)
+    ms = _pause;
+    if (++_failures >= 6)
       return false;
-    pause = Math.Min(pause * 2, 30000);
+    _pause = Math.Min(_pause * 2, 30000);
     return true;
   }
 
-  internal void Reset()
+  public void Reset()
   {
-    pause = 1000;
-    failures = 0;
+    _pause = 1000;
+    _failures = 0;
   }
 }

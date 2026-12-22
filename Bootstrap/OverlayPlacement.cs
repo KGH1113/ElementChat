@@ -8,7 +8,7 @@ namespace ElementChat.Bootstrap;
 internal static class OverlayPlacement
 {
   // How ElementKit names a placement of the element: the mod's ID, then the element's key.
-  internal const string TemplateId = "ElementChat/" + ChatElement.Key;
+  public const string TemplateId = "ElementChat/" + ChatElement.Key;
 
   public static bool HasPlacedOverlay()
   {

@@ -6,7 +6,7 @@ namespace ElementChat.YouTube.Channels;
 internal static class StreamFailures
 {
   // How long to leave a stream, or the service, alone after this failure.
-  internal static int Cooldown(ConnectionState reason, int retryAfterMs) =>
+  public static int Cooldown(ConnectionState reason, int retryAfterMs) =>
     reason switch
     {
       ConnectionState.Ended => 120000,
@@ -19,7 +19,7 @@ internal static class StreamFailures
     };
 
   // The chat may only not have opened yet.
-  internal static bool Unready(ConnectionState reason) =>
+  public static bool Unready(ConnectionState reason) =>
     reason
       is ConnectionState.Disabled
         or ConnectionState.WebChanged
@@ -27,11 +27,11 @@ internal static class StreamFailures
         or ConnectionState.Interrupted;
 
   // The service refused us, not one stream.
-  internal static bool Shared(ConnectionState reason) =>
+  public static bool Shared(ConnectionState reason) =>
     reason is ConnectionState.RateLimited or ConnectionState.Forbidden;
 
   // What to show while waiting after a chat was lost.
-  internal static ConnectionState Unavailable(ConnectionState reason) =>
+  public static ConnectionState Unavailable(ConnectionState reason) =>
     reason switch
     {
       ConnectionState.Ended or ConnectionState.Interrupted => ConnectionState.Switching,

@@ -10,7 +10,7 @@ internal sealed class YouTubeFailure : Exception
 
   public int StatusCode { get; }
 
-  internal int RetryAfterMs { get; }
+  public int RetryAfterMs { get; }
 
   public YouTubeFailure(ConnectionState reason, int statusCode = 0, int retryAfterMs = 0)
   {

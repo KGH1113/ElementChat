@@ -14,7 +14,7 @@ internal static class BoundedBody
 {
   // Read directly into a rented buffer. Parsing text from that bounded buffer avoids
   // a second, page-sized UTF-16 string. Network reads remain cancellable on Mono.
-  internal static Task<T> ReadAsync<T>(
+  public static Task<T> ReadAsync<T>(
     HttpResponseMessage response,
     int max,
     Func<TextReader, T> parse,
@@ -22,7 +22,7 @@ internal static class BoundedBody
   )
     where T : class => ReadBuffer(response, max, parse, null, cancel);
 
-  internal static Task<T> ReadAsync<T>(
+  public static Task<T> ReadAsync<T>(
     HttpResponseMessage response,
     int max,
     Func<byte[], int, T> parse,
@@ -32,7 +32,7 @@ internal static class BoundedBody
 
   // A parser borrows the buffer synchronously. Only the bytes actually read
   // belong to the response, and none of the buffer may escape the callback.
-  static async Task<T> ReadBuffer<T>(
+  private static async Task<T> ReadBuffer<T>(
     HttpResponseMessage response,
     int max,
     Func<TextReader, T> text,

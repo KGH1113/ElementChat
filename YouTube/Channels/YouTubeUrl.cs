@@ -6,7 +6,7 @@ namespace ElementChat.YouTube.Channels;
 internal static class YouTubeUrl
 {
   // The scheme may be left out. Credentials and unusual ports are refused.
-  internal static bool TryParse(string value, out Uri uri)
+  public static bool TryParse(string value, out Uri uri)
   {
     if (!value.Contains("://"))
       value = "https://" + value;
@@ -16,6 +16,6 @@ internal static class YouTubeUrl
       && uri.IsDefaultPort;
   }
 
-  internal static bool IsSite(string host) =>
+  public static bool IsSite(string host) =>
     host is "youtube.com" or "www.youtube.com" or "m.youtube.com" or "music.youtube.com";
 }

@@ -9,37 +9,37 @@ namespace ElementChat.YouTube.LiveChat;
 // Reads one broadcast's pages until it ends, fails for good or is cancelled.
 internal sealed class ChatPoller
 {
-  internal int RetryAfterMs { get; private set; }
-  private readonly IYouTubeApi api;
-  private readonly Action<ChatLine[]> publish;
-  private readonly Action<ConnectionState> status;
-  private readonly Func<int, CancellationToken, Task> delay;
+  public int RetryAfterMs { get; private set; }
+  private readonly IYouTubeApi _api;
+  private readonly Action<ChatLine[]> _publish;
+  private readonly Action<ConnectionState> _status;
+  private readonly Func<int, CancellationToken, Task> _delay;
 
   // These outlive a restarted cursor, so its initial history cannot replay.
-  private readonly MessageWindow window = new();
-  private readonly ChatCursor cursor = new();
-  private readonly NetworkBackoff backoff = new();
+  private readonly MessageWindow _window = new();
+  private readonly ChatCursor _cursor = new();
+  private readonly NetworkBackoff _backoff = new();
 
   public ChatPoller(IYouTubeApi api, Action<ChatLine[]> publish, Action<ConnectionState> status)
     : this(api, publish, status, (ms, token) => Task.Delay(ms, token)) { }
 
-  internal ChatPoller(
+  public ChatPoller(
     IYouTubeApi api,
     Action<ChatLine[]> publish,
     Action<ConnectionState> status,
     Func<int, CancellationToken, Task> delay
   )
   {
-    this.api = api;
-    this.publish = publish;
-    this.status = status;
-    this.delay = delay;
+    _api = api;
+    _publish = publish;
+    _status = status;
+    _delay = delay;
   }
 
   // Once per instance.
   public async Task RunAsync(string videoId, CancellationToken cancel)
   {
-    status(ConnectionState.Connecting);
+    _status(ConnectionState.Connecting);
     try
     {
       while (true)
@@ -47,17 +47,17 @@ internal sealed class ChatPoller
         cancel.ThrowIfCancellationRequested();
         try
         {
-          cursor.ChatId ??= await api.ResolveAsync(videoId, cancel).ConfigureAwait(false);
-          var page = await api.ReadAsync(cursor.ChatId, cursor.Token, cancel).ConfigureAwait(false);
+          _cursor.ChatId ??= await _api.ResolveAsync(videoId, cancel).ConfigureAwait(false);
+          var page = await _api.ReadAsync(_cursor.ChatId, _cursor.Token, cancel).ConfigureAwait(false);
           cancel.ThrowIfCancellationRequested();
           Show(page);
-          cursor.Advance(page.NextToken);
-          backoff.Reset();
+          _cursor.Advance(page.NextToken);
+          _backoff.Reset();
           if (page.HasContinuation)
           {
-            cursor.Confirm();
-            status(ConnectionState.Live);
-            await api.WaitAsync(page, delay, cancel).ConfigureAwait(false);
+            _cursor.Confirm();
+            _status(ConnectionState.Live);
+            await _api.WaitAsync(page, _delay, cancel).ConfigureAwait(false);
           }
           // A single page can lose its cursor during a server transition.
           // Check a fresh popout before retiring this broadcast.
@@ -65,7 +65,7 @@ internal sealed class ChatPoller
           {
             // A replay popout reports Ended explicitly. A live popout
             // with a missing cursor can recover on the same broadcast.
-            status(ConnectionState.Interrupted);
+            _status(ConnectionState.Interrupted);
             return;
           }
         }
@@ -84,18 +84,18 @@ internal sealed class ChatPoller
     var items = page.Items ?? Array.Empty<YouTubeItem>();
     for (int i = 0; i < items.Count; i++)
       if (items[i] != null)
-        window.Apply(items[i]);
-    var snapshot = window.TakeSnapshot();
+        _window.Apply(items[i]);
+    var snapshot = _window.TakeSnapshot();
     if (snapshot != null)
-      publish(snapshot);
+      _publish(snapshot);
   }
 
   private async Task<bool> TryRestart(CancellationToken cancel)
   {
-    if (!cursor.TryRestart())
+    if (!_cursor.TryRestart())
       return false;
-    status(ConnectionState.Retrying);
-    await delay(1000, cancel).ConfigureAwait(false);
+    _status(ConnectionState.Retrying);
+    await _delay(1000, cancel).ConfigureAwait(false);
     return true;
   }
 
@@ -105,23 +105,23 @@ internal sealed class ChatPoller
     // A server-side cursor invalidation can also reject the request.
     if (
       error.Reason == ConnectionState.WebChanged
-      && !string.IsNullOrEmpty(cursor.Token)
+      && !string.IsNullOrEmpty(_cursor.Token)
       && await TryRestart(cancel).ConfigureAwait(false)
     )
       return true;
     if (error.Reason != ConnectionState.NetworkError)
     {
       RetryAfterMs = error.RetryAfterMs;
-      status(error.Reason);
+      _status(error.Reason);
       return false;
     }
-    if (!backoff.TryNext(out int ms))
+    if (!_backoff.TryNext(out int ms))
     {
-      status(ConnectionState.NetworkError);
+      _status(ConnectionState.NetworkError);
       return false;
     }
-    status(ConnectionState.Retrying);
-    await delay(ms, cancel).ConfigureAwait(false);
+    _status(ConnectionState.Retrying);
+    await _delay(ms, cancel).ConfigureAwait(false);
     return true;
   }
 }

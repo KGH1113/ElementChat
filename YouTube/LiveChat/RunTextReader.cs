@@ -8,7 +8,7 @@ namespace ElementChat.YouTube.LiveChat;
 // YouTube's rich text: runs of words and emoji, joined up to a length limit.
 internal static class RunTextReader
 {
-  internal static string Words(JsonTextReader reader, int max = 240)
+  public static string Words(JsonTextReader reader, int max = 240)
   {
     int start = reader.Depth;
     string first = null;
@@ -49,7 +49,7 @@ internal static class RunTextReader
     return rest?.ToString() ?? first;
   }
 
-  static string Emoji(JsonTextReader reader)
+  private static string Emoji(JsonTextReader reader)
   {
     string shortcut = null,
       label = null,
@@ -76,7 +76,7 @@ internal static class RunTextReader
     return shortcut ?? label ?? id;
   }
 
-  internal static string ImageLabel(JsonTextReader reader)
+  public static string ImageLabel(JsonTextReader reader)
   {
     string label = null;
     int start = reader.Depth;

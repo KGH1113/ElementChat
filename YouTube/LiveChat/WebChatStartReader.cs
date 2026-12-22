@@ -15,26 +15,26 @@ namespace ElementChat.YouTube.LiveChat;
 internal static class WebChatStartReader
 {
   // Use only the public chat page's own per-load configuration. Never persist it.
-  static readonly Regex Signal = new Regex(
+  private static readonly Regex Signal = new Regex(
     @"""LIVE_CHAT_BASE_TANGO_CONFIG""\s*:\s*\{[^{}]{0,2048}?""apiKey""\s*:\s*""([A-Za-z0-9_-]{20,100})"""
   );
-  static readonly Regex Data = new Regex(
+  private static readonly Regex Data = new Regex(
     @"(?:window\[['""]ytInitialData['""]\]|(?:var\s+)?ytInitialData)\s*=\s*(?=\{)"
   );
 
-  static readonly byte[] DataMarker = Encoding.ASCII.GetBytes("ytInitialData");
-  static readonly byte[] SignalMarker = Encoding.ASCII.GetBytes("\"LIVE_CHAT_BASE_TANGO_CONFIG\"");
-  static readonly byte[] ClientMarker = Encoding.ASCII.GetBytes("\"INNERTUBE_CLIENT_VERSION\"");
-  static readonly byte[] Consent = Encoding.ASCII.GetBytes("consent.youtube.com");
-  static readonly byte[] SignIn = Encoding.ASCII.GetBytes("accounts.google.com");
+  private static readonly byte[] DataMarker = Encoding.ASCII.GetBytes("ytInitialData");
+  private static readonly byte[] SignalMarker = Encoding.ASCII.GetBytes("\"LIVE_CHAT_BASE_TANGO_CONFIG\"");
+  private static readonly byte[] ClientMarker = Encoding.ASCII.GetBytes("\"INNERTUBE_CLIENT_VERSION\"");
+  private static readonly byte[] Consent = Encoding.ASCII.GetBytes("consent.youtube.com");
+  private static readonly byte[] SignIn = Encoding.ASCII.GetBytes("accounts.google.com");
 
-  internal static Task<WebChatStart> ReadAsync(HttpResponseMessage response, CancellationToken cancel) =>
+  public static Task<WebChatStart> ReadAsync(HttpResponseMessage response, CancellationToken cancel) =>
     BoundedBody.ReadAsync(response, YouTubeHttp.MaxBodyBytes, Parse, cancel);
 
   // The markers and values are ASCII. Decode only a small window around
   // each marker. One ASCII character corresponds to one original byte, so
   // multibyte page content before the JSON does not shift its start offset.
-  static Match Find(byte[] bytes, int count, byte[] marker, Regex pattern, int width, out int start)
+  private static Match Find(byte[] bytes, int count, byte[] marker, Regex pattern, int width, out int start)
   {
     start = 0;
     int from = 0;
@@ -54,7 +54,7 @@ internal static class WebChatStartReader
     return Match.Empty;
   }
 
-  static WebChatStart Parse(byte[] bytes, int count)
+  private static WebChatStart Parse(byte[] bytes, int count)
   {
     var match = Find(bytes, count, DataMarker, Data, 384, out int start);
     if (!match.Success)

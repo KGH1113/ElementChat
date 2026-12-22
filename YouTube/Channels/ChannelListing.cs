@@ -11,42 +11,42 @@ namespace ElementChat.YouTube.Channels;
 // Only a live badge on a card inside the selected Live tab is authoritative.
 internal sealed class ChannelListing
 {
-  readonly JsonTextReader reader;
-  string channel;
-  List<string> selected;
+  private readonly JsonTextReader _reader;
+  private string _channel;
+  private List<string> _selected;
 
-  ChannelListing(JsonTextReader reader) => this.reader = reader;
+  private ChannelListing(JsonTextReader reader) => _reader = reader;
 
-  internal static string[] Read(TextReader input, string expected)
+  public static string[] Read(TextReader input, string expected)
   {
     using var reader = WebJson.Open(input, 40);
     var listing = new ChannelListing(reader);
     if (!reader.Read() || reader.TokenType != JsonToken.StartObject)
       throw new YouTubeFailure(ConnectionState.WebChanged);
     listing.Visit("");
-    if (reader.Read() || listing.channel != expected || listing.selected == null)
+    if (reader.Read() || listing._channel != expected || listing._selected == null)
       throw new YouTubeFailure(ConnectionState.WebChanged);
-    return listing.selected.ToArray();
+    return listing._selected.ToArray();
   }
 
   // Objects and arrays are entered only along the paths requested by Fields.
   // Tab selection, titles and badges can all arrive after their contents.
-  void Visit(string parent)
+  private void Visit(string parent)
   {
-    if (reader.TokenType == JsonToken.StartArray)
+    if (_reader.TokenType == JsonToken.StartArray)
     {
-      while (reader.Read() && reader.TokenType != JsonToken.EndArray)
+      while (_reader.Read() && _reader.TokenType != JsonToken.EndArray)
       {
-        if (reader.TokenType == JsonToken.StartObject)
+        if (_reader.TokenType == JsonToken.StartObject)
           Visit(parent);
         else
-          reader.Skip();
+          _reader.Skip();
       }
       return;
     }
-    if (reader.TokenType != JsonToken.StartObject)
+    if (_reader.TokenType != JsonToken.StartObject)
       return;
-    while (WebJson.Property(reader, out var key))
+    while (WebJson.Property(_reader, out var key))
     {
       switch (parent, key)
       {
@@ -58,78 +58,78 @@ internal sealed class ChannelListing
           Visit(key);
           break;
         case ("channelMetadataRenderer", "externalId"):
-          channel = reader.Value as string;
-          reader.Skip();
+          _channel = _reader.Value as string;
+          _reader.Skip();
           break;
-        case ("tabs", "tabRenderer") when reader.TokenType == JsonToken.StartObject:
+        case ("tabs", "tabRenderer") when _reader.TokenType == JsonToken.StartObject:
           Tab();
           break;
         default:
-          reader.Skip();
+          _reader.Skip();
           break;
       }
     }
   }
 
-  void Tab()
+  private void Tab()
   {
     bool chosen = false;
     string title = null;
     List<string> ids = null;
-    while (WebJson.Property(reader, out var key))
+    while (WebJson.Property(_reader, out var key))
     {
       if (key == "selected")
-        chosen = reader.Value is true;
+        chosen = _reader.Value is true;
       if (key == "title")
-        title = reader.Value as string;
-      if (key == "content" && reader.TokenType == JsonToken.StartObject)
+        title = _reader.Value as string;
+      if (key == "content" && _reader.TokenType == JsonToken.StartObject)
         Grid(ids ??= new List<string>());
       else
-        reader.Skip();
+        _reader.Skip();
     }
     if (!chosen)
       return;
-    if (selected != null)
+    if (_selected != null)
       throw new YouTubeFailure(ConnectionState.WebChanged);
     // hl=en is requested. Some channels still return the Korean title.
     if (title is not ("Live" or "라이브"))
       ids?.Clear();
-    selected = ids ?? new List<string>();
+    _selected = ids ?? new List<string>();
   }
 
   // Only the rich grid's rows hold streams.
-  void Grid(List<string> ids)
+  private void Grid(List<string> ids)
   {
-    while (WebJson.Property(reader, out var key))
+    while (WebJson.Property(_reader, out var key))
     {
-      if (key == "richGridRenderer" && reader.TokenType == JsonToken.StartObject)
+      if (key == "richGridRenderer" && _reader.TokenType == JsonToken.StartObject)
         RichGrid(ids);
       else
-        reader.Skip();
+        _reader.Skip();
     }
   }
 
-  void RichGrid(List<string> ids)
+  private void RichGrid(List<string> ids)
   {
-    while (WebJson.Property(reader, out var key))
+    while (WebJson.Property(_reader, out var key))
     {
-      if (key == "contents" && reader.TokenType == JsonToken.StartArray)
+      if (key == "contents" && _reader.TokenType == JsonToken.StartArray)
         Rows(ids);
       else
-        reader.Skip();
+        _reader.Skip();
     }
   }
 
-  void Rows(List<string> ids)
+  private void Rows(List<string> ids)
   {
-    while (reader.Read() && reader.TokenType != JsonToken.EndArray)
+    while (_reader.Read() && _reader.TokenType != JsonToken.EndArray)
     {
-      if (reader.TokenType != JsonToken.StartObject)
+      if (_reader.TokenType != JsonToken.StartObject)
       {
-        reader.Skip();
+        _reader.Skip();
         continue;
       }
-      string id = ChannelCard.ReadLiveId(reader);
+      string id = ChannelCard.ReadLiveId(_reader);
       if (YouTubeInput.IsVideoId(id) && !ids.Contains(id) && ids.Count < 64)
         ids.Add(id);
     }

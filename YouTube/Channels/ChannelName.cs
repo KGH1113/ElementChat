@@ -8,7 +8,7 @@ internal static class ChannelName
   // "@name", up to 30 characters of letters, digits, marks and . _ - (any script).
   // Shortest allowed: 1 for Han/Hangul, 2 for Hiragana/Katakana/Ethiopic, 3 otherwise.
   // A mix of scripts takes the shortest minimum among them.
-  internal static string Handle(string text)
+  public static string Handle(string text)
   {
     string name = text.Substring(1).Normalize(); // NFC so Korean pasted from macOS stays stable
     int minimum = 3;
@@ -18,13 +18,13 @@ internal static class ChannelName
   }
 
   // The older "c/name" and "user/name" forms.
-  internal static bool IsLegacy(string name)
+  public static bool IsLegacy(string name)
   {
     int minimum = 3;
     return name.Length >= 1 && name.Length <= 100 && Valid(name, false, out _, ref minimum);
   }
 
-  static bool Valid(string name, bool dots, out int length, ref int minimum)
+  private static bool Valid(string name, bool dots, out int length, ref int minimum)
   {
     bool word = false;
     length = 0;
@@ -58,7 +58,7 @@ internal static class ChannelName
   }
 
   // Letters of Han/Hangul may stand alone, Hiragana/Katakana/Ethiopic need two.
-  static int Minimum(int p)
+  private static int Minimum(int p)
   {
     if (
       (p >= 0x1100 && p <= 0x11FF)

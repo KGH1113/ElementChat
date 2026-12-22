@@ -7,11 +7,11 @@ namespace ElementChat.YouTube.LiveChat;
 // The popout opens on top chat. Its header names the cursor for every live message.
 internal static class LiveFilterReader
 {
-  static readonly string[] Menu = { "liveChatHeaderRenderer", "viewSelector", "sortFilterSubMenuRenderer" };
+  private static readonly string[] Menu = { "liveChatHeaderRenderer", "viewSelector", "sortFilterSubMenuRenderer" };
 
   // A header can also hold icons, popup menus and tracking data. Only the
   // public live filter is needed. The order of its title and cursor varies.
-  internal static string Read(JsonTextReader reader, int part = 0)
+  public static string Read(JsonTextReader reader, int part = 0)
   {
     string result = null;
     while (WebJson.Property(reader, out string key))
@@ -38,7 +38,7 @@ internal static class LiveFilterReader
     return result;
   }
 
-  static string ReadFilter(JsonTextReader reader)
+  private static string ReadFilter(JsonTextReader reader)
   {
     string title = null,
       token = null;

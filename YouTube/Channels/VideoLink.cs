@@ -5,7 +5,7 @@ namespace ElementChat.YouTube.Channels;
 // A link to one video. The pasted URL itself is never opened. Only its video id goes to Google.
 internal static class VideoLink
 {
-  internal static string Id(string link)
+  public static string Id(string link)
   {
     if (!YouTubeUrl.TryParse(link, out Uri uri))
       return null;
@@ -17,7 +17,7 @@ internal static class VideoLink
     return YouTubeInput.IsVideoId(id) ? id : null;
   }
 
-  static string FromSite(string path, string query)
+  private static string FromSite(string path, string query)
   {
     if (path == "watch" || path == "live_chat")
       return Parameter(query);
@@ -31,7 +31,7 @@ internal static class VideoLink
   }
 
   // The first "v" in the query.
-  static string Parameter(string query)
+  private static string Parameter(string query)
   {
     foreach (var pair in query.TrimStart('?').Split('&'))
       if (pair.StartsWith("v=", StringComparison.Ordinal))

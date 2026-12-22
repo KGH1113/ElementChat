@@ -7,10 +7,10 @@ namespace ElementChat.YouTube.Channels;
 // reports from the readers change it.
 internal sealed class StreamSelection
 {
-  const int RetiredMs = 120000;
+  private const int RetiredMs = 120000;
 
   // How closely the channel should be watched after a listing.
-  internal enum Pace
+  public enum Pace
   {
     Unchanged,
     Starting,
@@ -18,7 +18,7 @@ internal sealed class StreamSelection
   }
 
   // What one listing says about the current choice.
-  readonly struct Survey
+  private readonly struct Survey
   {
     public readonly bool Listed; // the selected stream is still there
     public readonly string First, // the first stream that is not resting
@@ -34,30 +34,30 @@ internal sealed class StreamSelection
     }
   }
 
-  readonly StreamCooldowns cooldowns = new();
-  readonly ListingHistory history = new();
-  readonly AbsenceGrace absence = new();
-  bool parallel;
-  string preferred,
-    retryHead;
+  private readonly StreamCooldowns _cooldowns = new();
+  private readonly ListingHistory _history = new();
+  private readonly AbsenceGrace _absence = new();
+  private bool _parallel;
+  private string _preferred,
+    _retryHead;
 
-  internal string Video { get; private set; } = "";
-  internal string Candidate { get; private set; }
-  internal bool Joined { get; private set; }
-  internal bool Missing => absence.Active;
+  public string Video { get; private set; } = "";
+  public string Candidate { get; private set; }
+  public bool Joined { get; private set; }
+  public bool Missing => _absence.Active;
 
   // Mark a broadcast only after receiving a usable page. During a quick
   // restart a replacement can be listed before its chat has opened.
-  internal void MarkJoined() => Joined = true;
+  public void MarkJoined() => Joined = true;
 
-  internal Pace Take(string[] live, long now)
+  public Pace Take(string[] live, long now)
   {
     var pace = Choose(live, now);
-    history.Remember(live);
+    _history.Remember(live);
     return pace;
   }
 
-  Pace Choose(string[] live, long now)
+  private Pace Choose(string[] live, long now)
   {
     var seen = Read(live, now);
     var pace = Pace.Unchanged;
@@ -76,7 +76,7 @@ internal sealed class StreamSelection
     return Pick(live, seen, now, pace);
   }
 
-  Survey Read(string[] live, long now)
+  private Survey Read(string[] live, long now)
   {
     string first = null,
       added = null;
@@ -86,87 +86,89 @@ internal sealed class StreamSelection
     {
       if (id == Video)
         listed = true;
-      if (cooldowns.Resting(id, now))
+      if (_cooldowns.Resting(id, now))
         continue;
       open++;
       first ??= id;
-      if (added == null && !history.Contains(id))
+      if (added == null && !_history.Contains(id))
         added = id;
     }
     return new Survey(listed, first, added, open);
   }
 
   // Null when a new head replaces the selected stream although it is listed.
-  Pace? KeepListed(string[] live, in Survey seen)
+  private Pace? KeepListed(string[] live, in Survey seen)
   {
-    absence.Clear();
+    _absence.Clear();
     // For a single-stream channel, prefer a genuinely new head even
     // while the previous room stays open. Once several streams coexist,
     // stay on the selected one until it ends or leaves the live tab.
     // A new room can be listed before YouTube enables its chat. While
     // the current room is healthy and still listed, confirm the new one
     // without shutting down the old reader or clearing replay state.
-    bool newHead = seen.Added != null && seen.First == seen.Added && !parallel;
-    if (Joined && (newHead || (retryHead != null && seen.First == retryHead)))
+    bool newHead = seen.Added != null && seen.First == seen.Added && !_parallel;
+    if (Joined && (newHead || (_retryHead != null && seen.First == _retryHead)))
       return Offer(seen.First);
-    if (retryHead != null && !history.Contains(retryHead) && Array.IndexOf(live, retryHead) < 0)
-      Candidate = retryHead = null;
+    if (_retryHead != null && !_history.Contains(_retryHead) && Array.IndexOf(live, _retryHead) < 0)
+      Candidate = _retryHead = null;
     if (newHead)
       return null;
-    parallel = seen.Open > 1;
+    _parallel = seen.Open > 1;
     return seen.Added != null ? Pace.Changing : Pace.Unchanged;
   }
 
-  Pace Offer(string head)
+  private Pace Offer(string head)
   {
     if (Candidate == head)
       return Pace.Unchanged;
-    Candidate = retryHead = head;
+    Candidate = _retryHead = head;
     return Pace.Changing;
   }
 
-  bool KeepMissing(in Survey seen, long now) =>
-    seen.Added == null && (retryHead == null || seen.First != retryHead) && absence.Tolerates(seen.First, now);
+  private bool KeepMissing(in Survey seen, long now) =>
+    seen.Added == null && (_retryHead == null || seen.First != _retryHead) && _absence.Tolerates(seen.First, now);
 
   // Chooses the stream to read when none is selected.
-  Pace Pick(string[] live, in Survey seen, long now, Pace pace)
+  private Pace Pick(string[] live, in Survey seen, long now, Pace pace)
   {
     string prior =
-      preferred != null && !cooldowns.Resting(preferred, now) && Array.IndexOf(live, preferred) >= 0 ? preferred : null;
+      _preferred != null && !_cooldowns.Resting(_preferred, now) && Array.IndexOf(live, _preferred) >= 0
+        ? _preferred
+        : null;
     Video = seen.Added ?? prior ?? seen.First ?? "";
-    preferred = null;
+    _preferred = null;
     if (Video.Length == 0)
       return pace;
     // The fallback may have disappeared while the service was throttled.
     // A head selected as the primary must not also open as a candidate.
-    if (Video == retryHead || prior == null)
-      retryHead = null;
+    if (Video == _retryHead || prior == null)
+      _retryHead = null;
     // Retired IDs can remain listed through several successive restarts.
     foreach (string id in live)
-      if (id != Video && !cooldowns.Resting(id, now))
+      if (id != Video && !_cooldowns.Resting(id, now))
       {
-        parallel = true;
+        _parallel = true;
         break;
       }
     // A new stream can be replaced just after its first successful
     // handshake. Check it more often briefly, not for the whole session.
-    return !parallel && pace == Pace.Unchanged ? Pace.Starting : pace;
+    return !_parallel && pace == Pace.Unchanged ? Pace.Starting : pace;
   }
 
   // Gives up the selected stream and returns when it may be taken again.
-  internal long Retire(long now, int duration, bool opening = false)
+  public long Retire(long now, int duration, bool opening = false)
   {
-    long until = cooldowns.Rest(Video, now, duration, opening);
+    long until = _cooldowns.Rest(Video, now, duration, opening);
     Video = "";
     Joined = false;
-    Candidate = retryHead = null;
-    absence.Clear();
-    parallel = false;
+    Candidate = _retryHead = null;
+    _absence.Clear();
+    _parallel = false;
     return until;
   }
 
   // The candidate's chat answered, so it takes over.
-  internal void Promote(long now)
+  public void Promote(long now)
   {
     string ready = Candidate;
     Retire(now, RetiredMs);
@@ -175,22 +177,22 @@ internal sealed class StreamSelection
   }
 
   // Selects a candidate that was still opening when the primary was lost.
-  internal void Adopt(string video) => Video = video;
+  public void Adopt(string video) => Video = video;
 
   // Rests the candidate that failed to open and returns it, or null without one.
-  internal string DropCandidate(long now, ConnectionState reason, int retryAfterMs)
+  public string DropCandidate(long now, ConnectionState reason, int retryAfterMs)
   {
     string failed = Candidate;
     if (failed == null)
       return null;
     Candidate = null;
-    cooldowns.Rest(failed, now, StreamFailures.Cooldown(reason, retryAfterMs), StreamFailures.Unready(reason));
+    _cooldowns.Rest(failed, now, StreamFailures.Cooldown(reason, retryAfterMs), StreamFailures.Unready(reason));
     return failed;
   }
 
   // Take the current stream again if the next listing still has it.
-  internal void PreferCurrent() => preferred = Video;
+  public void PreferCurrent() => _preferred = Video;
 
   // Open this stream again as soon as it has rested and leads the listing.
-  internal void RetryAsHead(string video) => retryHead = video;
+  public void RetryAsHead(string video) => _retryHead = video;
 }
