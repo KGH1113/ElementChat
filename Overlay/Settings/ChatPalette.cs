@@ -1,136 +1,74 @@
-using System;
 using ElementKit;
 using UnityEngine;
 
 namespace ElementChat.Overlay.Settings;
 
-// In a DLL loaded by UMM, Unity's JsonUtility omits nested Paint classes.
-// Keep the editor's full Paint bindings and round-trip them through a primitive
-// array instead. Only run during settings saves, preview copies and loads.
+// What happens to the settings around a save. In a DLL loaded by UMM, Unity's
+// JsonUtility omits nested Paint classes. Keep the editor's full Paint bindings
+// and round-trip them through a primitive array instead (ChatPaletteCodec). Only
+// run during settings saves, preview copies and loads.
 public sealed partial class ChatSettings : ISerializationCallbackReceiver
 {
+  /// <summary>What <see cref="Format"/> is in an element this version saved.</summary>
+  internal const int CurrentFormat = 1;
+
   [SerializeField]
   float[] palette;
 
-  const int PaintCount = 8;
-  const int StopsLimit = 8;
-
-  static int Stops(Paint paint) => paint?.IsGradient == true ? Math.Min(paint.Gradient.Stops.Count, StopsLimit) : 0;
+  // The paints in the order the array holds them, gathered here while saving or loading.
+  private Paint[] _paints;
 
   public void OnBeforeSerialize()
   {
     Saving();
-    int length = PaintCount * 6;
-    for (int i = 0; i < PaintCount; i++)
-    {
-      int count = Stops(PaintAt(i));
-      if (count > 0)
-        length += 7 + 5 * count;
-    }
-    if (palette == null || palette.Length != length)
-      palette = new float[length];
-    int at = 0;
-    void ColorToArray(Color c)
-    {
-      palette[at++] = c.r;
-      palette[at++] = c.g;
-      palette[at++] = c.b;
-      palette[at++] = c.a;
-    }
-    void Point(Vector2 p)
-    {
-      palette[at++] = p.x;
-      palette[at++] = p.y;
-    }
-    for (int i = 0; i < PaintCount; i++)
-    {
-      var paint = PaintAt(i);
-      ColorToArray(paint?.Color ?? Color.white);
-      palette[at++] = paint?.Highlight == true ? 1 : 0;
-      int count = Stops(paint);
-      palette[at++] = count;
-      if (count == 0)
-        continue;
-      var gradient = paint.Gradient;
-      palette[at++] = (int)gradient.Kind;
-      Point(gradient.Start);
-      Point(gradient.End);
-      Point(gradient.Across);
-      for (int j = 0; j < count; j++)
-      {
-        var stop = gradient.Stops[j];
-        palette[at++] = stop?.Position ?? 0;
-        ColorToArray(stop?.Color ?? Color.white);
-      }
-    }
+    palette = ChatPaletteCodec.Write(GatherPaints(), palette);
   }
-
-  Paint PaintAt(int index) =>
-    index switch
-    {
-      0 => NameColor,
-      1 => MemberColor,
-      2 => ModeratorColor,
-      3 => OwnerColor,
-      4 => PaidColor,
-      5 => Background,
-      6 => PaidBackground,
-      _ => OutlineColor,
-    };
 
   public void OnAfterDeserialize()
   {
-    RestorePalette();
+    if (ChatPaletteCodec.TryRead(palette, GatherPaints()))
+      SpreadPaints();
     Loaded();
   }
 
-  void RestorePalette()
+  /// <summary>Before the settings are saved or copied: they are this version's.</summary>
+  internal void Saving() => Format = CurrentFormat;
+
+  /// <summary>
+  /// After saved settings were read over fresh defaults, paints included. An
+  /// element from before the Outline look keeps the look it had.
+  /// </summary>
+  internal void Loaded()
   {
-    if (palette == null || palette.Length < PaintCount * 6 || palette.Length > PaintCount * (13 + 5 * StopsLimit))
+    if (Format >= CurrentFormat)
       return;
-    foreach (float value in palette)
-      if (float.IsNaN(value) || float.IsInfinity(value))
-        return;
-    int at = 0;
-    Color ReadColor() => new Color(palette[at++], palette[at++], palette[at++], palette[at++]);
-    Vector2 Point() => new Vector2(palette[at++], palette[at++]);
-    var paints = new Paint[PaintCount];
-    for (int i = 0; i < PaintCount; i++)
-    {
-      if (at + 6 > palette.Length)
-        return;
-      var paint = paints[i] = Paint.Solid(ReadColor());
-      if (palette[at] != 0 && palette[at] != 1)
-        return;
-      paint.Highlight = palette[at++] == 1;
-      int count = (int)palette[at++];
-      if (count != palette[at - 1])
-        return;
-      if (count == 0)
-        continue;
-      if (count < 2 || count > StopsLimit || at + 7 + 5 * count > palette.Length)
-        return;
-      if (palette[at] < 0 || palette[at] > (int)PaintKind.Diamond || palette[at] != (int)palette[at])
-        return;
-      var gradient = paint.Gradient = new PaintGradient
-      {
-        Kind = (PaintKind)(int)palette[at++],
-        Start = Point(),
-        End = Point(),
-        Across = Point(),
-      };
-      for (int j = 0; j < count; j++)
-        gradient.Stops.Add(new PaintStop { Position = palette[at++], Color = ReadColor() });
-    }
-    if (at != palette.Length)
-      return;
-    NameColor = paints[0];
-    MemberColor = paints[1];
-    ModeratorColor = paints[2];
-    OwnerColor = paints[3];
-    PaidColor = paints[4];
-    Background = paints[5];
-    PaidBackground = paints[6];
-    OutlineColor = paints[7];
+    ChatMigration.Restore(this);
+    Format = CurrentFormat;
+  }
+
+  private Paint[] GatherPaints()
+  {
+    _paints ??= new Paint[ChatPaletteCodec.PaintCount];
+    _paints[0] = NameColor;
+    _paints[1] = MemberColor;
+    _paints[2] = ModeratorColor;
+    _paints[3] = OwnerColor;
+    _paints[4] = PaidColor;
+    _paints[5] = Background;
+    _paints[6] = PaidBackground;
+    _paints[7] = OutlineColor;
+    return _paints;
+  }
+
+  private void SpreadPaints()
+  {
+    NameColor = _paints[0];
+    MemberColor = _paints[1];
+    ModeratorColor = _paints[2];
+    OwnerColor = _paints[3];
+    PaidColor = _paints[4];
+    Background = _paints[5];
+    PaidBackground = _paints[6];
+    OutlineColor = _paints[7];
   }
 }

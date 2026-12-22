@@ -31,6 +31,9 @@ internal static class Program
     PlacementPauseTests.Run();
     ChatSnapshotTests.Run();
     ChatConnectionsTests.Run();
+    LookTests.Run();
+    PresetTests.Run();
+    PollTests.Run();
     ChatSessionTests.Run();
     FollowTests.Run();
     FollowSessionTests.Run();

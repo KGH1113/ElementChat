@@ -20,6 +20,10 @@ are unique, because the Unity preview copies the sources flat.
 | `Overlay/` | the element in the game: `Settings`, `Look`, `Feed`, `Body` | `Chat`, `Session` |
 | `Editing/` | the editing screen and toolbar: `Window`, `Inspector`, `Connection` | `Chat`, `Session`, `Overlay`, `YouTubeInput` |
 
+In `Overlay/`, `Settings` holds what is saved and the looks that write it, `Look` turns settings into
+sizes, colors and words, `Feed` picks the messages and puts them on rows without drawing, and `Body`
+reads the chat once a frame (`ChatPoll`) and draws the rows.
+
 `Overlay/ChatElement` is the one type in `Overlay` that knows `Editing`: ElementKit asks the element for
 its editor and toolbar. Only `Bootstrap` knows `Replay` and creates the YouTube parts.
 

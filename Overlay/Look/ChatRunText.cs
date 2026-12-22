@@ -38,7 +38,7 @@ internal sealed class ChatRunText
       _badges = badges;
       _name = name;
       _amount = amount;
-      _text = ChatLook.Run(row, names, colon, badges, name, amount);
+      _text = ChatWords.Run(row, names, colon, badges, name, amount);
     }
     return _text;
   }

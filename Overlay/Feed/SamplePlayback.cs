@@ -1,47 +1,49 @@
 using System;
-using System.Runtime.CompilerServices;
 using ElementChat.Chat;
 using ElementChat.Session;
 
 namespace ElementChat.Overlay.Feed;
 
-// The sample arriving one message at a time, for whoever asks: an editing screen's stage
+// The sample arriving one message at a time, for whoever owns one: an editing screen's stage
 // (ChatStage) plays it for its own previews. Other placements, live recording and replay
 // never see this sequence, and a replay that starts playing ends it.
 internal sealed class SamplePlayback
 {
   private const long StepMs = 1150;
-  private static readonly ConditionalWeakTable<object, SamplePlayback> Sessions = new();
-  private readonly ChatLine[][] _pages;
-  private readonly long _startMs;
 
-  private SamplePlayback(ChatLine[] source, long startMs)
+  // The sample up to each of its messages, made at the start so reading allocates nothing; null while stopped.
+  private ChatLine[][] _pages;
+  private long _startMs;
+
+  /// <summary>Starts from the first message, or stops.</summary>
+  public void Toggle(bool korean)
   {
-    _startMs = startMs;
+    if (_pages != null)
+    {
+      _pages = null;
+      return;
+    }
+    ChatLine[] source = ChatSamples.For(korean);
     _pages = new ChatLine[source.Length][];
     for (int i = 0; i < source.Length; i++)
     {
       var page = _pages[i] = new ChatLine[i + 1];
       Array.Copy(source, page, i + 1);
     }
+    _startMs = CurrentChat.Session.NowMs;
   }
 
-  public static void Toggle(object editor, bool korean)
+  /// <summary>The messages that have arrived; null while stopped.</summary>
+  public ChatLine[] Read()
   {
-    if (!Sessions.Remove(editor))
-      Sessions.Add(editor, new SamplePlayback(ChatSamples.For(korean), CurrentChat.Session.NowMs));
-  }
-
-  public static ChatLine[] Read(object editor)
-  {
-    if (!Sessions.TryGetValue(editor, out var playing))
+    if (_pages == null)
       return null;
-    long elapsed = CurrentChat.Session.NowMs - playing._startMs;
-    if (elapsed < 0 || elapsed >= playing._pages.Length * StepMs || CurrentChat.Session.Playing)
+    long elapsed = CurrentChat.Session.NowMs - _startMs;
+    if (elapsed < 0 || elapsed >= _pages.Length * StepMs || CurrentChat.Session.Playing)
     {
-      Sessions.Remove(editor);
+      _pages = null;
       return null;
     }
-    return playing._pages[elapsed / StepMs];
+    return _pages[elapsed / StepMs];
   }
 }

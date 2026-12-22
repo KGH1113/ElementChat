@@ -16,7 +16,7 @@ internal static class TextTab
       FontPicker(vm.L("폰트", "Font"), Bind(() => vm.Settings.Font)),
       Slider(vm.L("크기", "Size"), Bind(() => vm.Settings.FontSize), 14, 40, step: 1),
       ColorPicker(vm.L("글자 색", "Text color"), Bind(() => vm.Settings.TextColor)),
-      Slider(vm.L("외곽선", "Outline"), Bind(() => vm.Settings.Outline), 0, ChatLook.OutlineMax, step: .5f),
+      Slider(vm.L("외곽선", "Outline"), Bind(() => vm.Settings.Outline), 0, ChatMeasures.OutlineMax, step: .5f),
       ColorPicker(vm.L("외곽선 색", "Outline color"), Bind(() => vm.Settings.OutlineColor), gradient: false)
         .Disabled(() => vm.Settings.Outline <= 0)
     );
