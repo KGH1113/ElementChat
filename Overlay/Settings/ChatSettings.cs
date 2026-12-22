@@ -14,18 +14,22 @@ namespace ElementChat.Overlay.Settings;
 /// as one run, a small badge for each role.
 /// </summary>
 /// <remarks>
+/// <para>
 /// An element saved before the Outline look has none of the fields that look
 /// added, and would pick up their new defaults. <see cref="Loaded"/> tells it
 /// apart by <see cref="Format"/> and gives those fields the values that draw it
-/// as it was. The other half of this class keeps the paints through a save
-/// (ChatPalette.cs).
+/// as it was. The other half of this class (ChatPalette.cs) does that and keeps
+/// the paints through a save.
+/// </para>
+/// <para>
+/// This file holds what is saved and nothing else. What is drawn from it,
+/// kept within limits and scaled to the text size, is worked out in
+/// <see cref="ChatMeasures"/> and <see cref="ChatRowStyle"/> and never stored.
+/// </para>
 /// </remarks>
 [Serializable]
 public sealed partial class ChatSettings
 {
-  /// <summary>What <see cref="Format"/> is in an element this version saved.</summary>
-  internal const int CurrentFormat = 1;
-
   // ---- Messages ----
 
   /// <summary>How many messages show at once, the newest at the bottom: 1 to <see cref="ChatLine.Capacity"/>.</summary>
@@ -67,8 +71,8 @@ public sealed partial class ChatSettings
   /// <summary>The message.</summary>
   public Color TextColor = Color.white;
 
-  /// <summary>The edge around every word, in percent of the text size: 0 for none, <see cref="ChatLook.OutlineMax"/> at most.</summary>
-  public float Outline = ChatLook.OutlineMax;
+  /// <summary>The edge around every word, in percent of the text size: 0 for none, <see cref="ChatMeasures.OutlineMax"/> at most.</summary>
+  public float Outline = ChatMeasures.OutlineMax;
 
   public Paint OutlineColor = Paint.Solid(Color.black);
 
@@ -77,11 +81,11 @@ public sealed partial class ChatSettings
   public bool ShowNames = true;
 
   /// <summary>
-  /// Where a name stands: <see cref="ChatLook.Inline"/>, in one run with its
-  /// message, which wraps under it; <see cref="ChatLook.Beside"/>, in a column
+  /// Where a name stands: <see cref="ChatFlow.Inline"/>, in one run with its
+  /// message, which wraps under it; <see cref="ChatFlow.Beside"/>, in a column
   /// of its own beside the message.
   /// </summary>
-  public int Flow = ChatLook.Inline;
+  public int Flow = ChatFlow.Inline;
 
   /// <summary>A colon after each name.</summary>
   public bool Colon = true;
@@ -124,33 +128,18 @@ public sealed partial class ChatSettings
   /// <summary>A Super Chat's amount.</summary>
   public Paint PaidColor = Paint.Solid(new Color(1f, .945f, .788f, 1f));
 
-  // ---- What Element keeps for the editing screen ----
+  // ---- Saved with the element, though no control sets them ----
 
   /// <summary>The look picked last (<see cref="ChatPresets"/>): the editing screen marks it.</summary>
   public int Look;
 
   /// <summary>
   /// Always 0 in a placed element. The editing screen's other previews set it in
-  /// their copy of the settings: <see cref="ChatLook.Specimen"/> for a look's
-  /// small preview, <see cref="ChatLook.Mirror"/> for the second scene.
+  /// their copy of the settings: <see cref="ChatSampleMode.Specimen"/> for a look's
+  /// small preview, <see cref="ChatSampleMode.Mirror"/> for the second scene.
   /// </summary>
   public int Sample;
 
   /// <summary>Which version saved the element: 0 before the Outline look, then <see cref="CurrentFormat"/>.</summary>
   public int Format;
-
-  /// <summary>Before the settings are saved or copied: they are this version's.</summary>
-  internal void Saving() => Format = CurrentFormat;
-
-  /// <summary>
-  /// After saved settings were read over fresh defaults, paints included. An
-  /// element from before the Outline look keeps the look it had.
-  /// </summary>
-  internal void Loaded()
-  {
-    if (Format >= CurrentFormat)
-      return;
-    ChatPresets.Restore(this);
-    Format = CurrentFormat;
-  }
 }
