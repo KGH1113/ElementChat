@@ -97,9 +97,23 @@ internal static class ConnectionTests
     Check(en.Problem(ConnectionState.Live, true, 0).Length == 0, "no problem while live");
     Check(en.Problem(ConnectionState.RateLimited, true, 65).Contains("1:05"), "cooldown countdown");
     Check(en.Problem(ConnectionState.RateLimited, true, 0) == "Checking again…", "cooldown over");
+    Check(ko.Problem(ConnectionState.RateLimited, true, 65).Contains("1:05 뒤에"), "cooldown countdown in Korean");
+    Countdown(en);
     Check(en.Doing(ConnectionState.Live, true, true).Length == 0, "live says so with its tag");
     Check(en.Doing(ConnectionState.Connecting, false, false) == "Finding the channel…", "finding");
     Check(en.Saving(false, true) == "Replays save chat with TUFReplay", "no TUFReplay wins");
+  }
+
+  // The countdown is read every frame, so it makes the shown string (and boxes its two numbers), no other.
+  private static void Countdown(ConnectionText text)
+  {
+    const int reads = 1000;
+    int length = text.Problem(ConnectionState.RateLimited, true, 65).Length;
+    long before = GC.GetAllocatedBytesForCurrentThread();
+    for (int i = 0; i < reads; i++)
+      text.Problem(ConnectionState.RateLimited, true, 65);
+    long each = (GC.GetAllocatedBytesForCurrentThread() - before) / reads;
+    Check(each <= 2 * length + 96, "one string per countdown read, not " + each + " B");
   }
 
   private static void Rules()
