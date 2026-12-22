@@ -35,8 +35,7 @@ needs UnityModManager and ElementKit's generated settings; they check it through
 - `ChatSession` takes its parts in its constructor: `IChatPreferences`, `IChatReplay`, whether an
   overlay is placed, and factories for `IChannelDirectory` and `IYouTubeApi`. `Tick` drives it and
   `Dispose` ends it. Tests make their own.
-- Placement changes and replay expiry are not part of `IChatSession`. The element's body casts to
-  `ChatSession` to call `Expire`.
+- Placement changes are not part of `IChatSession`: only `ChatMod` tells the session about them.
 
 ## Contracts that must not change
 

@@ -33,4 +33,6 @@ internal sealed class IdleChatSession : IChatSession
   public void Disconnect() { }
 
   public void Retry() { }
+
+  public void Expire() { }
 }

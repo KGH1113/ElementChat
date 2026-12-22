@@ -69,7 +69,7 @@ internal static class ChatBody
       long now = CurrentChat.Session.NowMs;
       long hideMs = ChatLook.HideMs(settings.HideOld, settings.HideAfterSeconds);
       if (hideMs > 0 && now >= feed.NextExpiry && !CurrentChat.Session.Playing)
-        (CurrentChat.Session as ChatSession)?.Expire();
+        CurrentChat.Session.Expire();
       return feed.Read(chat, now, settings.Rows, hideMs, settings.FadeTop);
     }
     if (settings.Sample == ChatLook.Specimen)

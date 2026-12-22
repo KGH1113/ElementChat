@@ -24,4 +24,7 @@ internal interface IChatSession
   bool Connect(string input);
   void Disconnect();
   void Retry();
+
+  // The element hid its oldest messages as old: a recorded run keeps the moment.
+  void Expire();
 }

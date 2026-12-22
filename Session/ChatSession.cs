@@ -58,7 +58,7 @@ internal sealed class ChatSession : IChatSession, IDisposable
   }
   public long NowMs => Playing ? _replay.NowMs : _liveMs;
 
-  internal void Expire() => _replay?.Expire();
+  public void Expire() => _replay?.Expire();
 
   public ChatSession(
     IChatPreferences preferences,
