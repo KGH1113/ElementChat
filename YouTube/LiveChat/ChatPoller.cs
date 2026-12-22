@@ -16,7 +16,7 @@ internal sealed class ChatPoller
   private readonly Func<int, CancellationToken, Task> delay;
 
   // These outlive a restarted cursor, so its initial history cannot replay.
-  private readonly ChatWindow window = new();
+  private readonly MessageWindow window = new();
   private readonly ChatCursor cursor = new();
   private readonly NetworkBackoff backoff = new();
 

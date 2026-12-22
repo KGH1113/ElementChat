@@ -88,7 +88,7 @@ internal static class PollerTests
 
   private static void WindowSnapshots()
   {
-    var window = new ChatWindow();
+    var window = new MessageWindow();
     Check(window.TakeSnapshot() == null, "An untouched window has nothing to publish");
     window.Apply(Line("1", "a", new ChatLine()));
     window.Apply(new YouTubeItem { DeletedId = "1" });

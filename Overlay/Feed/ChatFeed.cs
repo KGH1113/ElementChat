@@ -4,14 +4,14 @@ using ElementChat.Chat;
 namespace ElementChat.Overlay.Feed;
 
 /// <summary>
-/// Reads the chat once a frame for one element: <see cref="ChatWindow"/> picks
+/// Reads the chat once a frame for one element: <see cref="VisibleLines"/> picks
 /// the messages and <see cref="ChatSlots"/> puts them on rows. Until something
 /// changes it costs a few comparisons, makes nothing and answers the same
 /// <see cref="ChatShown"/>.
 /// </summary>
 internal sealed class ChatFeed
 {
-  private readonly ChatWindow _window = new();
+  private readonly VisibleLines _window = new();
   private readonly ChatSlots _slots = new();
   private bool _fade;
 

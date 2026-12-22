@@ -5,7 +5,7 @@ using ElementChat.Chat;
 namespace ElementChat.YouTube.LiveChat;
 
 // The messages a viewer sees: the newest few, after removals and bans.
-internal sealed class ChatWindow
+internal sealed class MessageWindow
 {
   private readonly List<(string Id, string Author, ChatLine Line)> rows = new(ChatLine.Capacity + 1);
   private readonly RecentIds recent = new();

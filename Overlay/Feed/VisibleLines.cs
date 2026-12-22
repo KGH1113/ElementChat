@@ -8,7 +8,7 @@ namespace ElementChat.Overlay.Feed;
 /// Which messages of the chat an element shows: the newest that fit its rows
 /// and are not too old, and for how long that stays the answer.
 /// </summary>
-internal sealed class ChatWindow
+internal sealed class VisibleLines
 {
   // The messages to show, oldest first, while they are worked out and placed.
   private readonly ChatLine[] _lines = new ChatLine[ChatLine.Capacity];

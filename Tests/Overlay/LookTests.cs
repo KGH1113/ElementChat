@@ -68,7 +68,7 @@ internal static class LookTests
     );
     Check(ChatMeasures.Corner(false, 12) == -1 && ChatMeasures.Corner(true, 11) == 12, "Even corners");
     Check(
-      ChatWindow.HideMs(false, 30) == 0 && ChatWindow.HideMs(true, 0) == 0 && ChatWindow.HideMs(true, 1.5f) == 1500,
+      VisibleLines.HideMs(false, 30) == 0 && VisibleLines.HideMs(true, 0) == 0 && VisibleLines.HideMs(true, 1.5f) == 1500,
       "Hide time"
     );
   }
