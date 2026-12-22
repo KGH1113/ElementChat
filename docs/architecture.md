@@ -1,11 +1,14 @@
 # Architecture
 
 ElementChat is a Unity Mod Manager mod that adds a YouTube live chat element to the Element overlay.
-Each folder is a namespace (`YouTube/LiveChat` is `ElementChat.YouTube.LiveChat`), with one top-level
-type per file, named after it (`ChatPalette.cs` is the other half of `ChatSettings`). File base names
-are unique, because the Unity preview copies the sources flat.
+The mod is the project in `ElementChat/`, and its tests are the one beside it, `ElementChat.Tests/`.
+A folder's path is its namespace (`ElementChat/YouTube/LiveChat` is `ElementChat.YouTube.LiveChat`), with
+one top-level type per file, named after it (`ChatPalette.cs` is the other half of `ChatSettings`). File
+base names are unique, because the Unity preview copies the sources flat.
 
 ## Folders and what each may know
+
+In `ElementChat/`:
 
 | Folder | Holds | May know |
 | --- | --- | --- |
@@ -26,16 +29,17 @@ reads the chat once a frame (`ChatPoll`) and draws the rows.
 
 `Overlay/ChatElement` is the one type in `Overlay` that knows `Editing`: ElementKit asks the element for
 its editor and toolbar. Only `Bootstrap` knows `Replay` and creates `YouTubeApi` and `ChannelDirectory`.
-`Tests/Bootstrap/ArchitectureTests` reads the sources and fails on a reference this table forbids, so
-change the two together.
+`ArchitectureTests` in `ElementChat.Tests/Bootstrap/` reads the sources and fails on a reference this
+table forbids, so change the two together.
 
 `Editing/ChatChrome` holds the colors and bar controls of the editing screen.
 
-In `Editing/Connection`, what the panel holds and does (`ConnectionForm`, `ConnectionCommands`, `ConnectionText`,
-`ConnectionRules`) needs no view and is tested in `Tests/Editing/`; the rest are small views that read it.
+In `Editing/Connection`, what the panel holds and does (`ConnectionForm`, `ConnectionCommands`,
+`ConnectionText`, `ConnectionRules`) needs no view and is tested in `ElementChat.Tests/Editing/`; the rest
+are small views that read it.
 
-Tests follow the same folders under `Tests/`; `Tests/Support` holds asserts and fixtures, and
-`Tests/Editor` the Unity previews. The previews compile every source folder except `Bootstrap/`, which
+Tests follow the same folders in `ElementChat.Tests/`; its `Support` holds asserts and fixtures, and its
+`Editor` the Unity previews. The previews compile every source folder except `Bootstrap/`, which
 needs UnityModManager and ElementKit's generated settings; they check it through the built DLL.
 
 ## Seams

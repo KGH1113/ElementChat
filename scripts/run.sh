@@ -36,12 +36,12 @@ if [[ -n "${ELEMENT_SOURCE_ROOT:-}" && -f "$ELEMENT_SOURCE_ROOT/vendor/elementui
 fi
 
 out="$root/build"
-bin="$root/bin/Release"
-test_bin="$root/Tests/bin/Release/net8.0"
+bin="$root/ElementChat/bin/Release"
+test_bin="$root/ElementChat.Tests/bin/Release/net8.0"
 stage="$out/ElementChat"
 destination="$ADOFAI_MODS_DIR/ElementChat"
 
-"$DOTNET_EXE" build "$root/Tests/ElementChat.Tests.csproj" --configuration Release --nologo \
+"$DOTNET_EXE" build "$root/ElementChat.Tests/ElementChat.Tests.csproj" --configuration Release --nologo \
   -m:1 -p:UseSharedCompilation=false -p:NuGetAudit=false
 if [[ "$1" == build ]]; then exit 0; fi
 

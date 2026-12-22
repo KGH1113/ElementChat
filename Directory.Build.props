@@ -3,8 +3,6 @@
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);MSB3277</MSBuildWarningsAsMessages>
-    <!-- ui-check creates an entire Unity project, including C# sources, below build/. -->
-    <DefaultItemExcludes>$(DefaultItemExcludes);build/**</DefaultItemExcludes>
 
     <AdofaiDir Condition="'$(AdofaiDir)' == ''">$(ADOFAI_DIR)</AdofaiDir>
     <AdofaiDir Condition="'$(AdofaiDir)' == ''">$(HOME)/Library/Application Support/Steam/steamapps/common/A Dance of Fire and Ice</AdofaiDir>

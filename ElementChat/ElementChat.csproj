@@ -3,8 +3,6 @@
     <TargetFramework>netstandard2.1</TargetFramework>
     <Version>0.4.1</Version>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-    <!-- Cached test DLLs would otherwise take precedence over the selected Element runtime. -->
-    <DefaultItemExcludes>$(DefaultItemExcludes);Tests/**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup>
     <None Update="Info.json" CopyToOutputDirectory="PreserveNewest" />

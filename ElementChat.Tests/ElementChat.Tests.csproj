@@ -6,7 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="Editor/**/*.cs" />
-    <ProjectReference Include="../ElementChat.csproj" />
+    <ProjectReference Include="../ElementChat/ElementChat.csproj" />
     <Reference Include="ElementKit" HintPath="$(ElementKitDll)" />
     <Reference Include="ElementUI.Core" HintPath="$(ElementUiDll)" />
     <Reference Include="UnityModManager" HintPath="$(UnityModManagerDll)" />
