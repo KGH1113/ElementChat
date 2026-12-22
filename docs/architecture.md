@@ -35,6 +35,11 @@ needs UnityModManager and ElementKit's generated settings; they check it through
 - `ChatSession` takes its parts in its constructor: `IChatPreferences`, `IChatReplay`, whether an
   overlay is placed, and factories for `IChannelDirectory` and `IYouTubeApi`. `Tick` drives it and
   `Dispose` ends it. Tests make their own.
+- `ChatSession` holds the parts together and orders the steps of a tick: `RememberedChannel` (the saved
+  channel), `ChatConnections` (the shown connection, the next one and the handover), `FollowedChannel`
+  (what the channel follower decides, applied to them), `PlacementPause` (stop when unseen, resume) and
+  `ChatSnapshot` (the rows and clock the element reads, live or replayed). `Publish` lets a preview show
+  rows without a connection.
 - Placement changes are not part of `IChatSession`: only `ChatMod` tells the session about them.
 
 ## Contracts that must not change
