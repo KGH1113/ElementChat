@@ -18,6 +18,7 @@ using Element.Presentation.Ui.Theme;
 using ElementChat.Chat;
 using ElementChat.Editing;
 using ElementChat.Overlay.Feed;
+using ElementChat.Overlay.Look;
 using ElementChat.Overlay.Settings;
 using ElementChat.Session;
 using ElementChat.Tests.Support;
@@ -140,6 +141,9 @@ namespace Element.Editor
         _session.Tick();
         element.Refresh(default, false);
       }
+      void Load(ChatSettings settings) =>
+        Call(Field<ElementKit.OverlayElement>(element, "_instance"), "RunLoad", JsonUtility.ToJson(settings));
+      Load(new ChatSettings { FixedHeight = false, Height = 2400 });
       void Feed(params ChatLine[] lines)
       {
         _session.Publish(lines);
@@ -184,6 +188,18 @@ namespace Element.Editor
         $"ELEMENT_CHAT_BOUNDS {name} empty={size} one={single} mixed={mixed} paid={tall} drawn={element.Bounds}"
       );
       SaveFrame(camera, texture, canvases, name + "-game", false);
+      Load(new ChatSettings { FixedHeight = false, LimitLines = false, Height = 2400 });
+      Feed(longPaid);
+      Assert(Body(element).sizeDelta.y > tall.y * 1.5f, "Without a limit every line shows");
+      Load(new ChatSettings { LimitLines = false });
+      Feed(longPaid);
+      Assert(Mathf.Abs(Body(element).sizeDelta.y - 240) < 1f, "A fixed height holds with too much: " + Body(element).sizeDelta);
+      SaveFrame(camera, texture, canvases, name + "-fixed", false);
+      Load(new ChatSettings());
+      Feed(line);
+      Assert(Mathf.Abs(Body(element).sizeDelta.y - 240) < 1f, "And with one message: " + Body(element).sizeDelta);
+      Assert(Mathf.Abs(element.Bounds.yMax - bottom) < 1f, "Bottom stays where it was");
+      Feed(batch);
       for (int i = 0; i < 250; i++)
         Frame();
       long baseline = AllocationCount(() => { });
@@ -265,8 +281,8 @@ namespace Element.Editor
         Measure(false);
         Measure(true);
         Assert(Words(Body(element)).Any(text => text.EndsWith("71")), "Latest message after 72 updates");
-        // The worker coalesces even a 200-message network page into 10 rows.
-        // Exercise replacing the whole window, including the six visible rows.
+        // The worker coalesces even a 200-message network page into one window.
+        // Exercise replacing the whole window, including the visible rows.
         for (int i = 0; i < snapshots.Length; i++)
         {
           var burst = snapshots[i] = new ChatLine[ChatLine.Capacity];
@@ -294,21 +310,22 @@ namespace Element.Editor
             Draw();
           }
         });
-        Assert(burstCalls >= 0 && burstCalls <= 60 * (6 + 4), "Full-window rendering allocation budget exceeded");
+        Assert(burstCalls >= 0 && burstCalls <= 60 * (11 + 4), "Full-window rendering allocation budget exceeded");
         var burstWords = Words(Body(element));
         Assert(
-          Enumerable.Range(4, 6).All(row => burstWords.Any(t => t.Contains("burst71" + row)))
-            && Enumerable.Range(0, 4).All(row => !burstWords.Any(t => t.Contains("burst71" + row))),
-          "Bursts show only the newest six"
+          Enumerable.Range(ChatLine.Capacity - 6, 6).All(row => burstWords.Any(t => t.Contains("burst71" + row)))
+            && burstWords.Length <= ChatMeasures.MostRows(240, 20) + 1,
+          "Bursts make only as many rows as may fit"
         );
         Debug.Log(
-          $"ELEMENT_CHAT_BURST {name} six visible rows replaced, {burstCalls} allocations in 60 passes, {burstUs:F2} us/pass"
+          $"ELEMENT_CHAT_BURST {name} all visible rows replaced, {burstCalls} allocations in 60 passes, {burstUs:F2} us/pass"
         );
       }
       finally
       {
         ElementUI.Runtime.CheckPlacement = true;
       }
+      Load(new ChatSettings { FixedHeight = false });
       Feed();
       Assert(Body(element).sizeDelta.y <= 1f, "Disconnect clears all rows");
       Assert(Mathf.Abs(element.Bounds.yMax - bottom) < 1f, "Disconnect preserves the growth point");

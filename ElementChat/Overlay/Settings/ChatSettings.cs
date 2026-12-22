@@ -32,11 +32,12 @@ public sealed partial class ChatSettings
 {
   // ---- Messages ----
 
-  /// <summary>How many messages show at once, the newest at the bottom: 1 to <see cref="Chat.ChatLine.Capacity"/>.</summary>
-  public int Rows = 6;
 
-  /// <summary>A long message wraps onto a second line; off, every message keeps to one line.</summary>
-  public bool TwoLines = true;
+  /// <summary>With <see cref="LimitLines"/>, how many lines one message takes at most: 1 to <see cref="ChatMeasures.MostLines"/>.</summary>
+  public int Lines = 2;
+
+  /// <summary>Off, a message takes as many lines as it needs.</summary>
+  public bool LimitLines = true;
 
   /// <summary>Off, messages stay until newer ones push them out, so a replay shows what was on screen.</summary>
   public bool HideOld;
@@ -44,13 +45,19 @@ public sealed partial class ChatSettings
   /// <summary>With <see cref="HideOld"/>, how long a message shows.</summary>
   public float HideAfterSeconds = 30;
 
-  /// <summary>The two rows at the top of a full element are fainter, the topmost the most.</summary>
+  /// <summary>Messages grow fainter as they near the top of a full element.</summary>
   public bool FadeTop = true;
 
   // ---- Layout ----
 
   /// <summary>The element's width; a row is never wider.</summary>
   public float Width = 460;
+
+  /// <summary>How tall the element is; without <see cref="FixedHeight"/>, how tall it may grow.</summary>
+  public float Height = 240;
+
+  /// <summary>As tall with one message as with many.</summary>
+  public bool FixedHeight = true;
 
   /// <summary>Between two rows.</summary>
   public float Spacing = 4;
@@ -140,6 +147,6 @@ public sealed partial class ChatSettings
   /// </summary>
   public int Sample;
 
-  /// <summary>Which version saved the element: 0 before the Outline look, then <see cref="CurrentFormat"/>.</summary>
+  /// <summary>Which version saved the element: 0 before the Outline look, 1 while it counted messages, then <see cref="CurrentFormat"/>.</summary>
   public int Format;
 }

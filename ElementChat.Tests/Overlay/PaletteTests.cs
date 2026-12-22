@@ -88,11 +88,13 @@ internal static class PaletteTests
 
     var old = new ChatSettings
     {
-      Rows = 4,
       Width = 410,
       FontSize = 18,
       ShowNames = false,
     };
+    void Saved(ChatSettings settings, string name, object value) =>
+      typeof(ChatSettings).GetField(name, BindingFlags.NonPublic | BindingFlags.Instance).SetValue(settings, value);
+    Saved(old, "Rows", 4);
     old.OnAfterDeserialize();
     Check(
       old.Format == ChatSettings.CurrentFormat
@@ -100,12 +102,19 @@ internal static class PaletteTests
         && !old.Badges
         && !old.FadeTop
         && !old.Colon
-        && old.Rows == 4
+        && old.Height is > 100 and < 200
+        && old.Lines == 2
+        && old.LimitLines
         && old.Width == 410
         && old.FontSize == 18
         && !old.ShowNames,
       "Pre-outline saves keep their layout and omit new effects"
     );
+    var counted = new ChatSettings { Format = 1, Outline = 3 };
+    Saved(counted, "Rows", 10);
+    Saved(counted, "TwoLines", false);
+    counted.OnAfterDeserialize();
+    Check(counted.Height > 250 && counted.Lines == 1 && counted.Outline == 3, "A count of messages becomes a height");
     old.Outline = 2;
     old.OnAfterDeserialize();
     Check(old.Outline == 2, "Legacy migration runs once");

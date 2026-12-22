@@ -15,37 +15,45 @@ internal sealed class ChatRowView
 {
   private readonly ElementContext<ChatSettings> _element;
   private readonly ChatLineHeights _heights;
-  private readonly bool _twoLines,
-    _inline;
+  private readonly ChatPane _pane;
+  private readonly State<float> _head;
+  private readonly int _lines;
+  private readonly bool _inline;
 
-  public ChatRowView(ElementContext<ChatSettings> element, ChatLineHeights heights, bool twoLines, bool inline)
+  public ChatRowView(
+    ElementContext<ChatSettings> element,
+    ChatLineHeights heights,
+    ChatPane pane,
+    State<float> head,
+    int lines,
+    bool inline
+  )
   {
     _element = element;
     _heights = heights;
-    _twoLines = twoLines;
+    _pane = pane;
+    _head = head;
+    _lines = lines;
     _inline = inline;
   }
 
-  // Fainter at the top of a full element. Without a message it takes no room.
-  public View Row(ItemSlot<ChatRow> row) =>
-    If(
-      () => row.Value.Shown,
-      () =>
-        (_inline ? Run(row) : Parts(row))
-          .Padding(() =>
-            ChatMeasures.RowPadding(
-              _element.Settings.FontSize,
-              ChatRowStyle.Boxed(row.Value.Role, _element.Settings.ShowBackground, _element.Settings.PaidPlate)
-            )
-          )
-          .Frame(
-            maxWidth: () => _element.Settings.Fill ? float.PositiveInfinity : float.NaN,
-            alignment: Alignment.Leading
-          )
-          .Background(Backdrop(row))
-          .Opacity(() => ChatRowStyle.Opacity(row.Value.Dim))
-          .Padding(() => new Insets(row.Value.Top ? 0 : ChatMeasures.Gap(_element.Settings.Spacing), 0, 0, 0))
-    );
+  // Without a message it takes no room.
+  public View Row(ItemSlot<ChatRow> row) => If(() => row.Value.Shown, () => _pane.Fading(Shown(row), _head));
+
+  private View Shown(ItemSlot<ChatRow> row) =>
+    (_inline ? Run(row) : Parts(row))
+      .Padding(() =>
+        ChatMeasures.RowPadding(
+          _element.Settings.FontSize,
+          ChatRowStyle.Boxed(row.Value.Role, _element.Settings.ShowBackground, _element.Settings.PaidPlate)
+        )
+      )
+      .Frame(
+        maxWidth: () => _element.Settings.Fill ? float.PositiveInfinity : float.NaN,
+        alignment: Alignment.Leading
+      )
+      .Background(Backdrop(row))
+      .Padding(() => new Insets(row.Value.Top ? 0 : ChatMeasures.Gap(_element.Settings.Spacing), 0, 0, 0));
 
   // Inline: the whole row as one text, its lines wrapping under the name. The badge stands in the room the run
   // leaves at the start of its first line.
@@ -103,16 +111,17 @@ internal sealed class ChatRowView
   private View Edged(View words) =>
     words.TextOutline(() => _element.Settings.OutlineColor, () => ChatMeasures.Outline(_element.Settings.Outline));
 
-  // Cut with an ellipsis at one line, or wrapped onto a second and cut there.
+  // Cut with an ellipsis after the lines players allow, or never.
   private View Lines(View words) =>
-    _twoLines
-      ? words
-        .LineLimit(2)
+    _lines == 1
+      ? words.LineLimit(1)
+      : words
+        .LineLimit(_lines)
         .Frame(
-          maxHeight: () => ChatMeasures.TwoLineLimit(_heights.Two.Value, _element.Settings.FontSize),
+          maxHeight: () =>
+            ChatMeasures.LinesLimit(_lines, _heights.One.Value, _heights.Two.Value, _element.Settings.FontSize),
           alignment: Alignment.TopLeading
-        )
-      : words.LineLimit(1);
+        );
 
   // A member's, a moderator's or the owner's badge: a small rounded square in the role's color with a white
   // mark, in the middle of the row's first line. A viewer and a Super Chat have none, and it takes no room.

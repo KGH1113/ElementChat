@@ -23,8 +23,8 @@ namespace ElementChat.Overlay.Body;
 /// anything behind it (<see cref="ChatRowView"/>).
 /// </para>
 /// <para>
-/// The element keeps its width. Its height follows the wrapped messages and
-/// their individual backgrounds. A frame without a new message costs one poll that compares
+/// The element keeps its width, and its height too unless players let it follow
+/// the messages (<see cref="ChatPane"/>). A frame without a new message costs one poll that compares
 /// references (<see cref="ChatPoll"/>). A new message rewrites one row's words and moves the others
 /// (<see cref="ChatSlots"/>); at most <see cref="Chat.ChatLine.Capacity"/> rows are
 /// ever made, each when it first shows.
@@ -39,8 +39,8 @@ internal static class ChatBody
 {
   // What decides how the column is built, as bits of the mode it is built again for.
   private const int RightBit = 1,
-    TwoLinesBit = 2,
-    InlineBit = 4;
+    InlineBit = 2,
+    LinesStep = 4;
 
   public static View Body(ElementContext<ChatSettings> e, ChatStage stage)
   {
@@ -48,33 +48,48 @@ internal static class ChatBody
     Polled<ChatShown> shown = e.Poll(() => poll.Read(e.Settings, e.IsPreview, e.Korean));
     ChatLineHeights heights = new();
     return Switch(
-        () => Mode(e.Settings.Align, e.Settings.TwoLines, e.Settings.Flow),
-        mode =>
-          Column(
-            shown,
-            e,
-            new ChatRowView(e, heights, (mode & TwoLinesBit) != 0, (mode & InlineBit) != 0),
-            (mode & RightBit) != 0
-          )
+        () => Mode(e.Settings.Align, e.Settings.Lines, e.Settings.LimitLines, e.Settings.Flow),
+        mode => Column(shown, e, heights, mode / LinesStep, (mode & InlineBit) != 0, (mode & RightBit) != 0)
       )
       .Background(heights.Sizers(), Alignment.TopLeading)
       .Font(() => ElementUI.Font.Custom(e.Settings.Font, ChatMeasures.Size(e.Settings.FontSize)));
   }
 
   [ElementUI.Pure]
-  private static int Mode(int align, bool twoLines, int flow) =>
-    (align == 1 ? RightBit : 0) | (twoLines ? TwoLinesBit : 0) | (flow == ChatFlow.Inline ? InlineBit : 0);
+  private static int Mode(int align, int lines, bool limit, int flow) =>
+    (align == 1 ? RightBit : 0) | (flow == ChatFlow.Inline ? InlineBit : 0) | (ChatMeasures.Lines(lines, limit) * LinesStep);
 
-  // Let the stack measure just the visible rows. Element pins the chosen growth point when the height changes.
-  private static View Column(Polled<ChatShown> shown, ElementContext<ChatSettings> e, ChatRowView rows, bool right) =>
-    VStack(
-        0,
-        right ? HAlignment.Trailing : HAlignment.Leading,
-        ForEach(() => shown.Value.Rows, row => row.Key, row => rows.Row(row))
+  private static View Column(
+    Polled<ChatShown> shown,
+    ElementContext<ChatSettings> e,
+    ChatLineHeights heights,
+    int lines,
+    bool inline,
+    bool right
+  )
+  {
+    var pane = new ChatPane(e);
+    // Nothing stands above the messages.
+    State<float> head = new(0);
+    var rows = new ChatRowView(e, heights, pane, head, lines, inline);
+    return pane
+      .Body(
+        VStack(
+            0,
+            right ? HAlignment.Trailing : HAlignment.Leading,
+            ForEach(() => shown.Value.Rows, row => row.Key, row => rows.Row(row))
+          )
+          .Frame(
+            width: () => ChatMeasures.Width(e.Settings.Width),
+            alignment: right ? Alignment.BottomTrailing : Alignment.BottomLeading
+          ),
+        head,
+        right
       )
       .Frame(
         width: () => ChatMeasures.Width(e.Settings.Width),
         minHeight: () => 1f,
         alignment: right ? Alignment.BottomTrailing : Alignment.BottomLeading
       );
+  }
 }

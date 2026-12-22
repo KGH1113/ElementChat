@@ -96,7 +96,7 @@ namespace Element.Editor
           Setting<float>("Outline") == 0
             && !Setting<bool>("Badges")
             && !Setting<bool>("FadeTop")
-            && Setting<int>("Rows") == 4
+            && Setting<float>("Height") is > 100 and < 240
             && Setting<float>("Width") == 420
             && Setting<bool>("ShowBackground"),
           "Legacy placement keeps layout without gaining Outline"

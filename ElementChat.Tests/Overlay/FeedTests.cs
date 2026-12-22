@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using ElementChat.Chat;
 using ElementChat.Overlay.Feed;
+using ElementChat.Overlay.Look;
 using ElementChat.Session;
 using ElementChat.Tests.Support;
 using static ElementChat.Tests.Support.Asserts;
@@ -16,7 +17,7 @@ internal static class FeedTests
     {
       ChatLine[] examples = ChatSamples.For(korean);
       ChatLine[] cards = ChatSamples.Specimen(korean);
-      Check(examples.Length == ChatLine.Capacity && cards.Length == 3, "Full and compact examples");
+      Check(examples.Length == 10 && cards.Length == 3, "Full and compact examples");
       Check(examples == ChatSamples.For(korean) && cards == ChatSamples.Specimen(korean), "Reuse examples");
       Check(examples.Any(line => line.Text.StartsWith("Lorem ipsum", StringComparison.Ordinal)), "Wrapping example");
       Check(examples[^2].Role == ChatLine.Paid && examples[^2].Amount.Length > 0, "Paid example");
@@ -91,14 +92,14 @@ internal static class FeedTests
       last = now;
     }
     Check(GC.GetAllocatedBytesForCurrentThread() == before, "Incoming messages must reuse row storage");
-    var top = feed.Read(full, 1550, 6, 0, true);
+    Check(ChatRowStyle.Opacity(true, 10, 240, 240, 20) < ChatRowStyle.Opacity(true, 60, 240, 240, 20), "Fainter near the top");
     Check(
-      top.Rows[^6].Dim == 2 && top.Rows[^5].Dim == 1 && top.Rows[^4].Dim == 0,
-      "Only the oldest two full rows fade"
+      ChatRowStyle.Opacity(true, 200, 240, 240, 20) == 1
+        && ChatRowStyle.Opacity(true, 10, 100, 240, 20) == 1
+        && ChatRowStyle.Opacity(false, 10, 240, 240, 20) == 1,
+      "Clear below, while there is room, and with it off"
     );
-    var less = feed.Read(rows, 1520, 6, 0, true);
-    Check(less.Rows[^2].Dim == 0 && less.Rows[^1].Dim == 0, "No fade when there is room");
-    Check(feed.Read(rows, 1520, 2, 0, true).Rows[^2].Dim == 0, "Both rows remain legible in a small layout");
+    Check(ChatMeasures.MostRows(240, 20) == 11 && ChatMeasures.MostRows(2400, 8) == ChatLine.Capacity, "As many as may fit");
     Check(feed.Read(full, 31000, 6, 30000).Count == 0, "All six timed out");
     Console.WriteLine(
       "PASS  Overlay expiry, reverse clock and allocation-free feed for 250,000 steady and 10,000 changing windows"

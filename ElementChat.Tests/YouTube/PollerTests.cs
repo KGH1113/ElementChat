@@ -160,15 +160,18 @@ internal static class PollerTests
   private static void BurstIdentityAndModeration()
   {
     var api = new Api();
-    var items = new YouTubeItem[20];
-    var lines = new ChatLine[20];
+    // Ten more than are kept, so the first kept is the eleventh.
+    const int kept = ChatLine.Capacity,
+      count = kept + 10;
+    var items = new YouTubeItem[count];
+    var lines = new ChatLine[count];
     for (int i = 0; i < items.Length; i++)
     {
       lines[i] = new ChatLine { Text = i.ToString() };
-      items[i] = Line(i.ToString(), i == 18 || i == 19 ? "banned" : "other", lines[i]);
+      items[i] = Line(i.ToString(), i >= count - 2 ? "banned" : "other", lines[i]);
     }
     api.Results.Enqueue(Page("first", 0, items));
-    api.Results.Enqueue(Page("second", 1500, Line("19", "banned", new ChatLine())));
+    api.Results.Enqueue(Page("second", 1500, Line((count - 1).ToString(), "banned", new ChatLine())));
     api.Results.Enqueue(
       Page(
         "third",
@@ -194,18 +197,18 @@ internal static class PollerTests
     RunPoller(api, snapshots, states, delays);
     Check(snapshots.Count == 2, "Unchanged windows must not be published");
     Check(
-      snapshots[0].Length == 10
+      snapshots[0].Length == kept
         && ReferenceEquals(snapshots[0][0], lines[10])
-        && ReferenceEquals(snapshots[0][9], lines[19]),
-      "Burst must retain the newest ten in order"
+        && ReferenceEquals(snapshots[0][kept - 1], lines[count - 1]),
+      "Burst must retain the newest in order"
     );
     Check(
-      snapshots[1].Length == 7
+      snapshots[1].Length == kept - 3
         && ReferenceEquals(snapshots[1][0], lines[11])
-        && ReferenceEquals(snapshots[1][6], lines[17]),
+        && ReferenceEquals(snapshots[1][kept - 4], lines[count - 3]),
       "Moderation or identity failed"
     );
-    Check(snapshots[0].Length == 10 && ReferenceEquals(snapshots[0][0], lines[10]), "Published snapshot was mutated");
+    Check(snapshots[0].Length == kept && ReferenceEquals(snapshots[0][0], lines[10]), "Published snapshot was mutated");
     Check(
       delays.Count == 4 && delays[0] == 1000 && delays[1] == 1500 && delays[2] == 2000 && delays[3] == 1000,
       "Polling intervals failed"
@@ -253,8 +256,8 @@ internal static class PollerTests
     var snapshots = new List<ChatLine[]>();
     RunPoller(api, snapshots, new List<ConnectionState>(), new List<int>());
     Check(api.Resolves == 2 && snapshots.Count == 65, "A long session replayed overlapping or retained messages");
-    for (int i = 0; i < 10; i++)
-      Check(snapshots[64][i].Text == (8183 + i).ToString(), "Wrong visible order after history turnover");
+    for (int i = 0; i < ChatLine.Capacity; i++)
+      Check(snapshots[64][i].Text == (8193 - ChatLine.Capacity + i).ToString(), "Wrong visible order after history turnover");
   }
 
   private static void RetryAndTokenRetention()

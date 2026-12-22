@@ -40,12 +40,12 @@ internal static class ChatRowStyle
   public static bool Tinted(int role, bool background, bool paidPlate) =>
     role == ChatLine.Paid && (background || paidPlate);
 
-  /// <summary>How clear a row is: the topmost of a full element the faintest (<see cref="Feed.ChatRow.Dim"/>).</summary>
-  public static float Opacity(int dim) =>
-    dim == 2 ? .36f
-    : dim == 1 ? .7f
-    : 1;
-
+  /// <summary>
+  /// How clear a row is while the top fades: the less of the element is left above its lower edge
+  /// (<paramref name="below"/>), the fainter. Only a full element fades.
+  /// </summary>
+  public static float Opacity(bool fade, float below, float tall, float limit, float size) =>
+    !fade || tall < limit - 1 ? 1 : Mathf.Lerp(.2f, 1, below / (ChatMeasures.Size(size) * 4));
   private static Paint RolePaint(int role, Paint other, Paint member, Paint moderator, Paint owner) =>
     role == ChatLine.Owner ? owner
     : role == ChatLine.Moderator ? moderator

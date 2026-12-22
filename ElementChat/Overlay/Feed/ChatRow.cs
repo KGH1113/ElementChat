@@ -19,18 +19,11 @@ internal readonly struct ChatRow : IEquatable<ChatRow>
   /// <summary>The oldest message shown: nothing is above it, so it keeps no gap there.</summary>
   public readonly bool Top;
 
-  /// <summary>
-  /// How faint the row is while the top of the element fades: 2 in the topmost
-  /// row of a full element, 1 in the one under it, 0 everywhere else.
-  /// </summary>
-  public readonly byte Dim;
-
-  public ChatRow(int key, ChatLine line, bool top, byte dim = 0)
+  public ChatRow(int key, ChatLine line, bool top)
   {
     Key = key;
     Line = line;
     Top = top;
-    Dim = dim;
   }
 
   public bool Shown => Line != null;
@@ -45,7 +38,7 @@ internal readonly struct ChatRow : IEquatable<ChatRow>
   public string Amount => Line != null && Line.Role == ChatLine.Paid ? Line.Amount ?? "" : "";
 
   public bool Equals(ChatRow other) =>
-    Key == other.Key && ReferenceEquals(Line, other.Line) && Top == other.Top && Dim == other.Dim;
+    Key == other.Key && ReferenceEquals(Line, other.Line) && Top == other.Top;
 
   public override bool Equals(object obj) => obj is ChatRow other && Equals(other);
 

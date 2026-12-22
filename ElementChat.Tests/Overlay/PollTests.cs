@@ -22,10 +22,9 @@ internal static class PollTests
       var poll = new ChatPoll(stage);
       var settings = new ChatSettings();
       Check(poll.Read(settings, false, false).Count == 0, "The game never shows a sample");
-      Check(poll.Read(settings, true, false).Count == settings.Rows, "A preview has the sample without a chat");
+      Check(poll.Read(settings, true, false).Count == ChatSamples.For(false).Length, "A preview has the sample without a chat");
 
       settings.Sample = ChatSampleMode.Specimen;
-      settings.Rows = 3;
       var specimen = ChatSamples.Specimen(false);
       Check(poll.Read(settings, true, false).Rows[^1].Line == specimen[^1], "A look's preview shows the specimen");
 

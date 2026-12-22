@@ -6,7 +6,7 @@ namespace ElementChat.Overlay.Feed;
 /// <summary>
 /// A version of this element's row buffer. Only the game thread reads or
 /// updates it. ElementUI copies each ChatRow into an ItemSlot, so the same
-/// ten slots can be filled in place for the next update. Keep a row value,
+/// slots can be filled in place for the next update. Keep a row value,
 /// not the array, to refer to an earlier message.
 /// </summary>
 internal readonly struct ChatShown : IEquatable<ChatShown>

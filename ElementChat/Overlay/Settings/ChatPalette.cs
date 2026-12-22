@@ -10,10 +10,17 @@ namespace ElementChat.Overlay.Settings;
 public sealed partial class ChatSettings : ISerializationCallbackReceiver
 {
   /// <summary>What <see cref="Format"/> is in an element this version saved.</summary>
-  internal const int CurrentFormat = 1;
+  internal const int CurrentFormat = 2;
 
   [SerializeField]
   private float[] palette;
+
+  // Only read, from an element saved before format 2: how many messages showed, and one line or two for each.
+  [SerializeField]
+  private int Rows = ChatMigration.OldRows;
+
+  [SerializeField]
+  private bool TwoLines = true;
 
   // The paints in the order the array holds them, gathered here while saving or loading.
   private Paint[] _paints;
@@ -42,7 +49,9 @@ public sealed partial class ChatSettings : ISerializationCallbackReceiver
   {
     if (Format >= CurrentFormat)
       return;
-    ChatMigration.Restore(this);
+    if (Format < 1)
+      ChatMigration.Restore(this);
+    ChatMigration.Measure(this, Rows, TwoLines);
     Format = CurrentFormat;
   }
 

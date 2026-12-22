@@ -72,7 +72,8 @@ needs UnityModManager and ElementKit's generated settings; they check it through
   provider ID `ElementChat`.
 - The PlayerPrefs keys `ElementChat.SaveChatInReplays` and `ElementChat.AutoChannel`, and the stored
   channel value `source|channelId`.
-- The names of `ChatSettings`' public fields, its `palette` serialization and its `Format` migration.
+- The names of `ChatSettings`' public fields, its `palette` serialization and its `Format` migration. `Rows` and
+  `TwoLines` are only read from saves before format 2, and become `Height` and `Lines`.
 - The names and members of `ReplayPage`, `ReplayLine`, `ReplayDelta` and `ReplayExpiry`: saved replays
   find events by class name.
 - A steady `Tick`, `Display` and feed read allocate nothing on the game thread, and cancelling HTTP never

@@ -10,7 +10,7 @@ namespace ElementChat.Overlay.Settings;
 /// A look changes how rows are drawn (colors, edge, what rows stand on,
 /// corners, gaps, where names stand and whether rows fill the width) and
 /// leaves the rest as players set it: where the element is, its width and
-/// rows, its font and size. What each look is, is in <see cref="ChatAppearances"/>.
+/// height, its font and size. What each look is, is in <see cref="ChatAppearances"/>.
 /// </summary>
 internal static class ChatPresets
 {
@@ -46,10 +46,12 @@ internal static class ChatPresets
   /// </summary>
   public static void Thumbnail(ChatSettings settings)
   {
-    settings.Rows = 3;
+    settings.Height = 2400;
+    settings.FixedHeight = false;
     settings.Width = Mathf.Round(ChatMeasures.Size(settings.FontSize) * ThumbnailEms);
     settings.Align = 0;
-    settings.TwoLines = false;
+    settings.Lines = 1;
+    settings.LimitLines = true;
     settings.HideOld = false;
     settings.FadeTop = false;
     settings.Sample = ChatSampleMode.Specimen;

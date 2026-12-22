@@ -6,7 +6,7 @@ namespace ElementChat.Chat;
 // Immutable after publication. Arrays are ordered oldest first and replaced, never mutated.
 internal sealed class ChatLine
 {
-  public const int Capacity = 10;
+  public const int Capacity = 32;
   public const int Viewer = 0,
     Member = 1,
     Moderator = 2,

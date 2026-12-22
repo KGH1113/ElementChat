@@ -1,4 +1,3 @@
-using ElementChat.Chat;
 using ElementChat.Overlay.Settings;
 using ElementKit;
 using ElementUI;
@@ -23,11 +22,10 @@ internal static class ChatToolbar
       Separator(),
       HStack(
           8,
-          Text(vm.L("메시지", "Messages")).LineLimit(1),
-          Stepper("", Bind(() => vm.Settings.Rows), 1, ChatLine.Capacity)
+          Text(vm.L("높이", "Height")).LineLimit(1),
+          NumberField("", Bind(() => vm.Settings.Height), 80, 1000).Frame(width: 64)
         )
-        .Padding(new Insets(0, 6, 0, 2))
-        .Hint(vm.L("한 번에 보이는 메시지 수", "Messages shown at once")),
+        .Padding(new Insets(0, 6, 0, 2)),
       Separator(),
       GrowFromButton(),
       EditButton()

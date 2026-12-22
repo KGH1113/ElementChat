@@ -173,7 +173,7 @@ internal static class InstalledReplayTests
     var recorded = ReplayFixture.Stored(assembly, End(run), 1, 3);
     var session = Playback(recorded);
     var visible = new ChatFeed();
-    int Visible() => visible.Read(chat.Display, chat.NowMs, 6, 10000, true).Count;
+    int Visible() => visible.Read(chat.Display, chat.NowMs, 6, 10000).Count;
     At(8999, 50000, true);
     Check(Visible() == 2, "Both rows visible just before first expiry after a seek");
     chat.Publish(new[] { hidden }, origin + 40000);
@@ -271,7 +271,7 @@ internal static class InstalledReplayTests
     allocated = GC.GetAllocatedBytesForCurrentThread() - before;
     micros = (Stopwatch.GetTimestamp() - started) * (1e6 / Stopwatch.Frequency / bursts.Length);
     Console.WriteLine(
-      $"ReplayApi event serialization, 10 new messages: {allocated / bursts.Length} B/event, {micros:F2} us/event"
+      $"ReplayApi event serialization, {ChatLine.Capacity} new messages: {allocated / bursts.Length} B/event, {micros:F2} us/event"
     );
     var burstRun = End(run);
     Check(!chat.LimitReached, "Replay stored a full burst sequence");

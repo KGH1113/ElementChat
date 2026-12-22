@@ -74,7 +74,7 @@ internal sealed class MessageWindow
     if (!_recent.Add(id))
       return false;
     // A run of deletions can age a still-visible ID out of the history.
-    // Check at most ten rows when a repaired cursor serves it again.
+    // Check the few rows when a repaired cursor serves it again.
     if (_recent.Full)
       for (int i = 0; i < _rows.Count; i++)
         if (_rows[i].Id == id)

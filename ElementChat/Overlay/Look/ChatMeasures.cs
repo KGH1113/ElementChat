@@ -1,3 +1,4 @@
+using ElementChat.Chat;
 using ElementChat.Overlay.Feed;
 using ElementUI;
 using UnityEngine;
@@ -17,6 +18,8 @@ internal static class ChatMeasures
   /// <summary>The widest edge Element draws around words, in percent of their size.</summary>
   public const float OutlineMax = 5;
 
+  public const int MostLines = 20;
+
   /// <summary>A badge's corners. A shape's corners are fixed when it is made, so they don't follow the text size.</summary>
   public const float BadgeCorner = 4;
 
@@ -26,6 +29,18 @@ internal static class ChatMeasures
   public static float Size(float size) => Kept(size, DefaultSize, 8, 96);
 
   public static float Width(float width) => Kept(width, 460, 120, 2400);
+
+  /// <summary>How tall the element is, or may grow.</summary>
+  public static float Height(float height) => Kept(height, 240, 40, 2400);
+
+  /// <summary>As many messages as could fit that height if each took one line: more are never drawn.</summary>
+  public static int MostRows(float height, float size) =>
+    Mathf.Clamp(Mathf.CeilToInt(Height(height) / (Size(size) * 1.2f)) + 1, 1, ChatLine.Capacity);
+
+  /// <summary>
+  /// Room around the messages inside what cuts them off, so the edge around words at a side is not cut with them.
+  /// </summary>
+  public static float CutRoom(float size) => Mathf.Ceil(Size(size) * .2f);
 
   /// <summary>Between two rows.</summary>
   public static float Gap(float spacing) => Mathf.Round(Kept(spacing, 6, 0, 64));
@@ -57,11 +72,17 @@ internal static class ChatMeasures
   public static float MessageGap(ChatRow row, bool names, float size) =>
     row.Text.Length > 0 && ((names && row.Name.Length > 0) || row.Amount.Length > 0) ? Between(size) : 0;
 
+  /// <summary>0 for as many as a message needs.</summary>
+  public static int Lines(int lines, bool limit) => limit ? Mathf.Clamp(lines, 1, MostLines) : 0;
+
   /// <summary>
-  /// The most a two-line message is tall: two lines as measured in the font
-  /// (<paramref name="measured"/>), or room enough for them before the first layout measured any.
+  /// The most a message of <paramref name="lines"/> lines is tall, from one and two lines as measured in the
+  /// font, or room enough before the first layout measured any. No limit for 0.
   /// </summary>
-  public static float TwoLineLimit(float measured, float size) => measured > 0 ? measured : Mathf.Ceil(Size(size) * 3);
+  public static float LinesLimit(int lines, float one, float two, float size) =>
+    lines == 0 ? float.NaN
+    : one > 0 && two > one ? one + (lines - 1) * (two - one) + .5f
+    : Mathf.Ceil(Size(size) * 1.5f * lines);
 
   /// <summary>The corners of what a row stands on in whole units, kept even so few shapes are ever made; -1 when no row stands on anything.</summary>
   public static int Corner(bool show, float rounding) =>
