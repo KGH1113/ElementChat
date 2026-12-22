@@ -1,0 +1,54 @@
+# Architecture
+
+ElementChat is a Unity Mod Manager mod that adds a YouTube live chat element to the Element overlay.
+Each folder is a namespace (`YouTube/LiveChat` is `ElementChat.YouTube.LiveChat`), with one top-level
+type per file, named after it (`ChatPalette.cs` is the other half of `ChatSettings`). File base names
+are unique, because the Unity preview copies the sources flat.
+
+## Folders and what each may know
+
+| Folder | Holds | May know |
+| --- | --- | --- |
+| `Main.cs` | UMM's entry, `ElementChat.Main.Load`; forwards UMM's callbacks | `Bootstrap` |
+| `Bootstrap/` | `ChatMod` (composition root), `ChatPreferences`, `OverlayPlacement` | everything it connects |
+| `Chat/` | what a chat is: lines, connection state, text filter | no other folder |
+| `Session/` | which chat is shown now, and the ports it needs | `Chat`, `YouTube` |
+| `YouTube/Web/` | bounded, cancellable requests to youtube.com | `Chat` |
+| `YouTube/Channels/` | a channel's live streams and following them | `Chat`, `Web` |
+| `YouTube/LiveChat/` | one stream's chat: reading, polling, push | `Chat`, `Web`, `Channels` |
+| `Replay/` | chat in TUFReplay's replays | `Chat`, `Session`'s `IChatReplay` |
+| `Overlay/` | the element in the game: `Settings`, `Look`, `Feed`, `Body` | `Chat`, `Session` |
+| `Editing/` | the editing screen | `Chat`, `Session`, `Overlay`, `YouTubeInput` |
+
+`Overlay/ChatElement` is the one type in `Overlay` that knows `Editing`: ElementKit asks the element for
+its editor and toolbar. Only `Bootstrap` knows `Replay` and creates the YouTube parts.
+
+Tests follow the same folders under `Tests/`; `Tests/Support` holds asserts and fixtures, and
+`Tests/Editor` the Unity previews. The previews compile every source folder except `Bootstrap/`, which
+needs UnityModManager and ElementKit's generated settings; they check it through the built DLL.
+
+## Seams
+
+- `IChatSession` is what the element and its editor read and ask. ElementKit makes the element without
+  arguments, so they read it from `CurrentChat.Session`. `ChatMod` sets it; while the mod is off it is
+  `IdleChatSession.Instance`, so nothing checks for null.
+- `ChatSession` takes its parts in its constructor: `IChatPreferences`, `IChatReplay`, whether an
+  overlay is placed, and factories for `IChannelDirectory` and `IYouTubeApi`. `Tick` drives it and
+  `Dispose` ends it. Tests make their own.
+- Placement changes and replay expiry are not part of `IChatSession`. The element's body casts to
+  `ChatSession` to call `Expire`.
+
+## Contracts that must not change
+
+- `ElementChat.Main.Load`, the element
+  `[Element("youtube-chat", "YouTube 실시간 채팅", "YouTube live chat", Scales = true)]`, and the ReplayApi
+  provider ID `ElementChat`.
+- The PlayerPrefs keys `ElementChat.SaveChatInReplays` and `ElementChat.AutoChannel`, and the stored
+  channel value `source|channelId`.
+- The names of `ChatSettings`' public fields, its `palette` serialization and its `Format` migration.
+- The names and members of `ReplayPage`, `ReplayLine`, `ReplayDelta` and `ReplayExpiry`: saved replays
+  find events by class name.
+- A steady `Tick`, `Display` and feed read allocate nothing on the game thread, and cancelling HTTP never
+  runs on Unity's thread.
+- ElementKit and ElementUI are referenced with `Private="false"`, the mod loads without TUFReplay, and
+  `Info.json` and the project have the same version.
