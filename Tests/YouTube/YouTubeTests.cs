@@ -202,10 +202,7 @@ internal static class YouTubeTests
       "Service cooldown also applies to temporarily unavailable chat"
     );
     response.Headers.RetryAfter = null;
-    Check(
-      ResponseStatus.Failure(response).Reason == ConnectionState.NetworkError,
-      "Ordinary 503 remains transient"
-    );
+    Check(ResponseStatus.Failure(response).Reason == ConnectionState.NetworkError, "Ordinary 503 remains transient");
     response.StatusCode = HttpStatusCode.RequestTimeout;
     Check(ResponseStatus.Failure(response).Reason == ConnectionState.NetworkError, "A 408 remains transient");
   }
@@ -250,7 +247,7 @@ internal static class YouTubeTests
     Check(page.HasContinuation && page.Items.Any(x => x.Line != null), "Public live messages");
     Console.WriteLine($"Received {page.Items.Count} public chat events. Next poll in {page.IntervalMs} ms.");
     var timer = System.Diagnostics.Stopwatch.StartNew();
-    await api.WaitAsync(page, default);
+    await api.WaitAsync(page, Task.Delay, default);
     Console.WriteLine(
       $"Push ready={api.PushReady}, wakeups={api.Wakeups}, delay={timer.ElapsedMilliseconds} ms, error={api.SignalFailure}"
     );
@@ -261,7 +258,7 @@ internal static class YouTubeTests
     int batches = 1;
     while (timer.ElapsedMilliseconds < 35000)
     {
-      await api.WaitAsync(next, default);
+      await api.WaitAsync(next, Task.Delay, default);
       next = await api.ReadAsync(initial, next.NextToken, default);
       Check(next.HasContinuation, "Live continuation");
       events += next.Items.Count;

@@ -139,10 +139,7 @@ internal sealed class ChatPoller
           }
           refreshing = false;
           status(ConnectionState.Live);
-          if (api is YouTubeApi web)
-            await web.WaitAsync(page, cancel).ConfigureAwait(false);
-          else
-            await delay(Math.Max(1000, page.IntervalMs), cancel).ConfigureAwait(false);
+          await api.WaitAsync(page, delay, cancel).ConfigureAwait(false);
         }
         catch (YouTubeFailure error)
         {

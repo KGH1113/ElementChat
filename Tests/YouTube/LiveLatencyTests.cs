@@ -143,7 +143,7 @@ internal static class LiveLatencyTests
       while (page.HasContinuation)
       {
         int wakes = api.Wakeups;
-        await api.WaitAsync(page, deadline.Token);
+        await api.WaitAsync(page, Task.Delay, deadline.Token);
         timing.WasPushed = api.Wakeups > wakes;
         page = await api.ReadAsync(initial, page.NextToken, deadline.Token);
       }
