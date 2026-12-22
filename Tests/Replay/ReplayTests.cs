@@ -9,6 +9,9 @@ internal static class ReplayTests
 {
   public static void Run()
   {
+    ReplayRecorderTests.Execute();
+    ReplayPlayerTests.Run();
+
     using (var replay = new ChatReplay(null))
     {
       var provider = replay.Provider;
