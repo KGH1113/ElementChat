@@ -79,6 +79,82 @@ internal static class PollerTests
     RecoverCursor();
     TerminalAndRetryLimit();
     Cancellation();
+    WindowSnapshots();
+    BoundedIds();
+    CursorRestartsOnce();
+    BackoffLimit();
+    SourceOwnsPushState();
+  }
+
+  private static void WindowSnapshots()
+  {
+    var window = new ChatWindow();
+    Check(window.TakeSnapshot() == null, "An untouched window has nothing to publish");
+    window.Apply(Line("1", "a", new ChatLine()));
+    window.Apply(new YouTubeItem { DeletedId = "1" });
+    Check(window.TakeSnapshot() == null, "A row added and retracted at once is no change");
+    var line = new ChatLine();
+    window.Apply(Line("2", "a", line));
+    var shown = window.TakeSnapshot();
+    Check(shown.Length == 1 && shown[0] == line && window.TakeSnapshot() == null, "Publish a change once");
+    window.Apply(new YouTubeItem { BannedAuthorId = "a" });
+    Check(window.TakeSnapshot().Length == 0 && shown[0] == line, "A ban empties the window, not old snapshots");
+    window.Apply(Line("2", "a", new ChatLine()));
+    Check(window.TakeSnapshot() == null, "A banned row stays remembered");
+  }
+
+  private static void BoundedIds()
+  {
+    var ids = new RecentIds();
+    Check(!ids.Add(null) && !ids.Add("") && ids.Add("0") && !ids.Add("0"), "Remember each real id once");
+    for (int i = 1; i < RecentIds.Limit - 1; i++)
+      ids.Add(i.ToString());
+    Check(!ids.Full && ids.Add("last") && ids.Full && !ids.Add("0"), "Fill the history");
+    Check(ids.Add("over") && ids.Add("0") && !ids.Add("last"), "Forget the oldest id first");
+  }
+
+  private static void CursorRestartsOnce()
+  {
+    var cursor = new ChatCursor { ChatId = "chat" };
+    cursor.Advance("next");
+    Check(cursor.TryRestart() && cursor.ChatId == null && cursor.Token == null, "A restart asks the popout again");
+    Check(!cursor.TryRestart(), "Only one restart without progress");
+    cursor.Confirm();
+    Check(cursor.TryRestart(), "Progress allows another restart");
+  }
+
+  private static void BackoffLimit()
+  {
+    var backoff = new NetworkBackoff();
+    foreach (int expected in new[] { 1000, 2000, 4000, 8000, 16000 })
+      Check(backoff.TryNext(out int ms) && ms == expected, "Pauses double");
+    Check(!backoff.TryNext(out _), "Give up on the sixth failure");
+    backoff.Reset();
+    Check(backoff.TryNext(out int first) && first == 1000, "Success starts over");
+  }
+
+  private sealed class Notified : IYouTubeApi
+  {
+    public bool PushReady => true;
+    public int Wakeups => 3;
+
+    public Task<string> ResolveAsync(string videoId, CancellationToken cancel) =>
+      throw new YouTubeFailure(ConnectionState.Disabled);
+
+    public Task<YouTubePage> ReadAsync(string chatId, string pageToken, CancellationToken cancel) =>
+      throw new NotSupportedException();
+
+    public void Dispose() { }
+  }
+
+  private static void SourceOwnsPushState()
+  {
+    var connection = new ChatConnection("video", () => new Notified());
+    connection.Completion.GetAwaiter().GetResult();
+    Check(
+      connection.PushReady && connection.Wakeups == 3 && connection.State == ConnectionState.Disabled,
+      "A connection asks its source about push"
+    );
   }
 
   private static void BurstIdentityAndModeration()
