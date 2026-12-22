@@ -18,10 +18,13 @@ are unique, because the Unity preview copies the sources flat.
 | `YouTube/LiveChat/` | one stream's chat: reading, polling, push | `Chat`, `Web`, `Channels` |
 | `Replay/` | chat in TUFReplay's replays | `Chat`, `Session`'s `IChatReplay` |
 | `Overlay/` | the element in the game: `Settings`, `Look`, `Feed`, `Body` | `Chat`, `Session` |
-| `Editing/` | the editing screen | `Chat`, `Session`, `Overlay`, `YouTubeInput` |
+| `Editing/` | the editing screen and toolbar: `Window`, `Inspector`, `Connection` | `Chat`, `Session`, `Overlay`, `YouTubeInput` |
 
 `Overlay/ChatElement` is the one type in `Overlay` that knows `Editing`: ElementKit asks the element for
 its editor and toolbar. Only `Bootstrap` knows `Replay` and creates the YouTube parts.
+
+In `Editing/Connection`, what the panel holds and does (`ConnectionForm`, `ConnectionCommands`, `ConnectionText`,
+`ConnectionRules`) needs no view and is tested in `Tests/Editing/`; the rest are small views that read it.
 
 Tests follow the same folders under `Tests/`; `Tests/Support` holds asserts and fixtures, and
 `Tests/Editor` the Unity previews. The previews compile every source folder except `Bootstrap/`, which
