@@ -97,89 +97,41 @@ internal sealed class ChannelListing
     selected = ids ?? new List<string>();
   }
 
+  // Only the rich grid's rows hold streams.
   void Grid(List<string> ids)
   {
     while (WebJson.Property(reader, out var key))
     {
-      if (key != "richGridRenderer" || reader.TokenType != JsonToken.StartObject)
+      if (key == "richGridRenderer" && reader.TokenType == JsonToken.StartObject)
+        RichGrid(ids);
+      else
+        reader.Skip();
+    }
+  }
+
+  void RichGrid(List<string> ids)
+  {
+    while (WebJson.Property(reader, out var key))
+    {
+      if (key == "contents" && reader.TokenType == JsonToken.StartArray)
+        Rows(ids);
+      else
+        reader.Skip();
+    }
+  }
+
+  void Rows(List<string> ids)
+  {
+    while (reader.Read() && reader.TokenType != JsonToken.EndArray)
+    {
+      if (reader.TokenType != JsonToken.StartObject)
       {
         reader.Skip();
         continue;
       }
-      while (WebJson.Property(reader, out var field))
-      {
-        if (field != "contents" || reader.TokenType != JsonToken.StartArray)
-        {
-          reader.Skip();
-          continue;
-        }
-        while (reader.Read() && reader.TokenType != JsonToken.EndArray)
-        {
-          if (reader.TokenType != JsonToken.StartObject)
-          {
-            reader.Skip();
-            continue;
-          }
-          string id = null;
-          bool live = false;
-          Card("row", ref id, ref live);
-          if (live && YouTubeInput.IsVideoId(id) && !ids.Contains(id) && ids.Count < 64)
-            ids.Add(id);
-        }
-      }
-    }
-  }
-
-  void Card(string parent, ref string id, ref bool live)
-  {
-    if (reader.TokenType == JsonToken.StartArray)
-    {
-      while (reader.Read() && reader.TokenType != JsonToken.EndArray)
-      {
-        if (reader.TokenType == JsonToken.StartObject)
-          Card(parent, ref id, ref live);
-        else
-          reader.Skip();
-      }
-      return;
-    }
-    if (reader.TokenType != JsonToken.StartObject)
-      return;
-    while (WebJson.Property(reader, out var key))
-    {
-      switch (parent, key)
-      {
-        case ("row", "richItemRenderer"):
-        case ("richItemRenderer", "content"):
-        case ("content", "lockupViewModel"):
-        case ("content", "videoRenderer"):
-        case ("lockupViewModel", "contentImage"):
-        case ("contentImage", "thumbnailViewModel"):
-        case ("thumbnailViewModel", "overlays"):
-        case ("overlays", "thumbnailBottomOverlayViewModel"):
-        case ("thumbnailBottomOverlayViewModel", "badges"):
-        case ("badges", "thumbnailBadgeViewModel"):
-        case ("videoRenderer", "badges"):
-        case ("badges", "metadataBadgeRenderer"):
-        case ("videoRenderer", "thumbnailOverlays"):
-        case ("thumbnailOverlays", "thumbnailOverlayTimeStatusRenderer"):
-          Card(key, ref id, ref live);
-          continue;
-        case ("lockupViewModel", "contentId"):
-        case ("videoRenderer", "videoId"):
-          id = reader.Value as string;
-          break;
-        case ("thumbnailBadgeViewModel", "badgeStyle"):
-          live |= reader.Value as string == "THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE";
-          break;
-        case ("metadataBadgeRenderer", "style"):
-          live |= reader.Value as string == "BADGE_STYLE_TYPE_LIVE_NOW";
-          break;
-        case ("thumbnailOverlayTimeStatusRenderer", "style"):
-          live |= reader.Value as string == "LIVE";
-          break;
-      }
-      reader.Skip();
+      string id = ChannelCard.ReadLiveId(reader);
+      if (YouTubeInput.IsVideoId(id) && !ids.Contains(id) && ids.Count < 64)
+        ids.Add(id);
     }
   }
 }
