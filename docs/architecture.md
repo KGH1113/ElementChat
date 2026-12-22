@@ -35,6 +35,11 @@ needs UnityModManager and ElementKit's generated settings; they check it through
 - `ChatSession` takes its parts in its constructor: `IChatPreferences`, `IChatReplay`, whether an
   overlay is placed, and factories for `IChannelDirectory` and `IYouTubeApi`. `Tick` drives it and
   `Dispose` ends it. Tests make their own.
+- `ChatReplay` is the session's `IChatReplay` and holds the parts of `Replay/` together:
+  `ReplayConnection` (finding and registering with ReplayApi), `ReplayRecorder` (what goes into a
+  run, built by `ReplayEncoder`), `ReplayPlayer` (the chat at the replay's time) and
+  `ReplayProvider` (the methods TUFReplay calls by name). The recorder writes through `IReplayRun`,
+  so it and the player are tested without TUFReplay.
 - Placement changes are not part of `IChatSession`: only `ChatMod` tells the session about them.
 
 ## Contracts that must not change

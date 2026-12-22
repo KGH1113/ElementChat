@@ -1,21 +1,17 @@
 using System;
 using ElementChat.Chat;
 using ElementChat.Replay;
+using static ElementChat.Tests.Support.Asserts;
 
 namespace ElementChat.Tests.Replay;
 
 internal static class ReplayTests
 {
-  private static void Check(bool condition, string message)
-  {
-    if (!condition)
-      throw new Exception(message);
-  }
-
   public static void Run()
   {
     using (var replay = new ChatReplay(null))
     {
+      var provider = replay.Provider;
       var live = new ChatLine
       {
         Name = "Live",
@@ -23,24 +19,24 @@ internal static class ReplayTests
         ArrivedMs = 850,
       };
       replay.Publish(new[] { live }, 1000);
-      var snapshot = replay.CaptureRunState();
+      var snapshot = provider.CaptureRunState();
       Check(snapshot != null && snapshot.Lines.Length == 1, "Snapshot should contain the live page");
       Check(
         snapshot.Lines[0].Name == "Live" && snapshot.Lines[0].AgeMs == 150,
         "Snapshot should preserve text and relative age"
       );
       replay.Record = false;
-      Check(replay.CaptureRunState() == null, "Disabled recording must not capture chat");
+      Check(provider.CaptureRunState() == null, "Disabled recording must not capture chat");
       replay.Record = true;
 
-      replay.OnReplayBegin(false);
+      provider.OnReplayBegin(false);
       Check(
         replay.Playing && replay.Display.Length == 0 && replay.NowMs == 0,
         "Replay should begin with an empty page"
       );
-      replay.OnReplayState(null, 0);
+      provider.OnReplayState(null, 0);
       Check(replay.Display.Length == 0, "A missing state must clear the page");
-      replay.OnReplayState(snapshot, 0);
+      provider.OnReplayState(snapshot, 0);
       Check(replay.Display.Length == 1 && replay.Display[0].ArrivedMs == -150, "Initial age must use replay time");
       replay.Publish(
         new[]
@@ -60,7 +56,7 @@ internal static class ReplayTests
         AgeMs = 20,
       };
       var delta = new ReplayDelta { Retained = new[] { 0 }, Added = new[] { hostile } };
-      replay.OnReplayEvent(delta, 500 * TimeSpan.TicksPerMillisecond);
+      provider.OnReplayEvent(delta, 500 * TimeSpan.TicksPerMillisecond);
       Check(replay.Display.Length == 2 && replay.Display[0].Name == "Live", "Delta should retain the previous row");
       var added = replay.Display[1];
       Check(
@@ -76,42 +72,42 @@ internal static class ReplayTests
         "Amount must be sanitized and bounded"
       );
       Check(added.Role == ChatLine.Paid && added.ArrivedMs == 480, "Role and arrival time must be bounded");
-      replay.OnReplayClock(900 * TimeSpan.TicksPerMillisecond);
+      provider.OnReplayClock(900 * TimeSpan.TicksPerMillisecond);
       Check(replay.NowMs == 900, "Replay clock must use milliseconds");
 
-      replay.OnReplayState(snapshot, 700 * TimeSpan.TicksPerMillisecond);
+      provider.OnReplayState(snapshot, 700 * TimeSpan.TicksPerMillisecond);
       Check(
         replay.Display.Length == 1 && replay.Display[0].ArrivedMs == 550,
         "Seek must reset to the initial snapshot"
       );
-      replay.OnReplayEvent(delta, 700 * TimeSpan.TicksPerMillisecond);
+      provider.OnReplayEvent(delta, 700 * TimeSpan.TicksPerMillisecond);
       Check(
         replay.Display.Length == 2 && replay.Display[1].ArrivedMs == 680,
         "Seek must rebuild deltas at callback time"
       );
-      replay.OnReplayEvent(new ReplayDelta { Retained = Array.Empty<int>(), Added = Array.Empty<ReplayLine>() }, 0);
+      provider.OnReplayEvent(new ReplayDelta { Retained = Array.Empty<int>(), Added = Array.Empty<ReplayLine>() }, 0);
       Check(replay.Display.Length == 0, "An empty delta must clear the page");
 
       var many = new ReplayLine[ChatLine.Capacity + 2];
       for (int i = 0; i < many.Length; i++)
         many[i] = new ReplayLine { Name = "row", Role = -10 };
-      replay.OnReplayState(new ReplayPage { Lines = many }, 0);
+      provider.OnReplayState(new ReplayPage { Lines = many }, 0);
       Check(
         replay.Display.Length == ChatLine.Capacity && replay.Display[0].Role == ChatLine.Viewer,
         "Untrusted pages and roles must be bounded"
       );
-      replay.OnReplayEnd();
+      provider.OnReplayEnd();
       Check(!replay.Playing && replay.Display.Length == 0 && replay.NowMs == 0, "Replay end must clear replay state");
-      replay.OnReplayBegin(true);
-      replay.OnReplayState(null, 0);
+      provider.OnReplayBegin(true);
+      provider.OnReplayState(null, 0);
       Check(replay.Playing && replay.Display.Length == 0, "Offline render must handle missing state");
 
       // Warm up the clock callback before measuring the per-frame path.
       for (int i = 0; i < 1000; i++)
-        replay.OnReplayClock(i);
+        provider.OnReplayClock(i);
       long before = GC.GetAllocatedBytesForCurrentThread();
       for (int i = 0; i < 10000; i++)
-        replay.OnReplayClock(i);
+        provider.OnReplayClock(i);
       long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
       Check(allocated == 0, "Replay clock must not allocate per frame");
     }
