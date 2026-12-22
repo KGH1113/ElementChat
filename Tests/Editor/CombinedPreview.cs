@@ -9,7 +9,8 @@ using Element.Presentation.Overlay.Canvas;
 using Element.Presentation.Overlay.KeyViewer;
 using Element.Presentation.Overlay.Mods;
 using Element.Presentation.Overlay.Values;
-using ElementChat;
+using ElementChat.Chat;
+using ElementChat.Session;
 using UnityEditor;
 using UnityEngine;
 using Debug = UnityEngine.Debug;
@@ -42,11 +43,7 @@ namespace Element.Editor
         "Combined fixture includes the default rules, chat and viewer"
       );
 
-      var publish = typeof(ChatSession).GetMethod(
-        "Publish",
-        System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic
-      );
-      var send = (Action<ChatLine[]>)publish.CreateDelegate(typeof(Action<ChatLine[]>));
+      Action<ChatLine[]> send = _session.Publish;
       var snapshots = new ChatLine[24][];
       var rows = Enumerable
         .Range(0, 30)
@@ -63,7 +60,7 @@ namespace Element.Editor
       var count = new System.Text.StringBuilder(16);
       void Draw()
       {
-        ChatSession.Update();
+        _session.Tick();
         host.Tick(++frame);
         ElementUI.Runtime.Flush(1f / 480);
         Canvas.ForceUpdateCanvases();
@@ -137,7 +134,7 @@ namespace Element.Editor
       {
         host.Keys.ReleaseAll(host.Clock.Now);
         host.Clock.Video = null;
-        ChatSession.Disconnect();
+        _session.Disconnect();
         ElementUI.Runtime.CheckPlacement = true;
       }
     }

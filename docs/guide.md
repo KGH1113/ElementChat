@@ -45,6 +45,8 @@
 
 ## 개발용 확인
 
+폴더 구조와 지켜야 할 계약은 [architecture.md](architecture.md)를 보세요.
+
 ElementChat 저장소의 최상위 폴더에서 실행합니다. .NET 8 SDK 이상, 얼불춤, UnityModManager와 ElementKit API 4를 포함한 Element가 필요합니다. 일반 빌드와 테스트, 패키징에는 설치된 Element의 라이브러리를 사용합니다. 이름과 외곽선에서 단색을 고르려면 `ColorPicker`의 `gradient` 옵션이 포함된 ElementKit 4가 필요합니다.
 
 macOS의 Steam 기본 경로가 아니라면 이 저장소의 `.env`에 경로를 지정하세요. [설정 예시](../.env.example)를 복사해 필요한 항목만 바꿀 수 있습니다. 게임 경로는 `ADOFAI_DIR`, 라이브러리와 모드 폴더는 각각 `ADOFAI_MANAGED`와 `ADOFAI_MODS_DIR`입니다. 다른 버전의 Element를 대상으로 빌드할 때는 `ElementKit.dll`과 `ElementUI.Core.dll`이 있는 폴더를 `ELEMENT_RUNTIME_DIR`로 지정하세요.

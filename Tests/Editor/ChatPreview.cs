@@ -15,7 +15,14 @@ using Element.Presentation.OverlayEditor.ModEditor;
 using Element.Presentation.OverlayEditor.Parts.EditorFrame;
 using Element.Presentation.Ui.Popovers;
 using Element.Presentation.Ui.Theme;
-using ElementChat;
+using ElementChat.Chat;
+using ElementChat.Editing;
+using ElementChat.Overlay.Feed;
+using ElementChat.Overlay.Settings;
+using ElementChat.Session;
+using ElementChat.Tests.Support;
+using ElementChat.YouTube.Channels;
+using ElementChat.YouTube.LiveChat;
 using ElementUI;
 using ElementUI.Ugui;
 using TMPro;
@@ -56,15 +63,15 @@ namespace Element.Editor
       ElementUI.Runtime.CheckPlacement = true;
       ElementUI.Runtime.ErrorReported += RecordUiError;
       LoadReplayFixture();
-      ChatSession.Start(Debug.LogWarning);
+      StartChat();
       try
       {
         ChatScreen(SystemLanguage.Korean, "source-ko", true);
         ChatScreen(SystemLanguage.English, "source-en", true);
         ChatScreen(SystemLanguage.Korean, "chat-ko");
         ChatScreen(SystemLanguage.English, "chat-en");
-        ChatSession.Stop();
-        ChatSession.Start(Debug.LogWarning);
+        StopChat();
+        StartChat();
         ChatScreen(SystemLanguage.Korean, "chat-ko-1080", height: 1080);
         ChatScreen(SystemLanguage.English, "chat-en-720", height: 720);
         Assert(_uiErrors.Count == 0, "ElementUI: " + string.Join(" | ", _uiErrors.Select(error => error.ToString())));
@@ -72,11 +79,31 @@ namespace Element.Editor
       }
       finally
       {
-        ChatSession.Stop();
+        StopChat();
         UiFonts.ReleaseMaterials();
         ElementUI.Runtime.ErrorReported -= RecordUiError;
         ElementUI.Runtime.CheckPlacement = false;
       }
+    }
+
+    // The session the element and its editor read, as the composition root would set it.
+    private static ChatSession _session;
+
+    private static void StartChat(
+      IChatPreferences preferences = null,
+      Func<string, IChannelDirectory> directory = null,
+      Func<IYouTubeApi> chat = null
+    )
+    {
+      _session = TestSessions.Create(null, preferences, directory, chat, Debug.LogWarning);
+      CurrentChat.Session = _session;
+    }
+
+    private static void StopChat()
+    {
+      CurrentChat.Session = IdleChatSession.Instance;
+      _session?.Dispose();
+      _session = null;
     }
 
     // GC.GetAllocatedBytesForCurrentThread returns zero even for known allocations on
@@ -108,18 +135,14 @@ namespace Element.Editor
       string name
     )
     {
-      var publish = typeof(ChatSession).GetMethod(
-        "Publish",
-        System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic
-      );
       void Frame()
       {
-        ChatSession.Update();
+        _session.Tick();
         element.Refresh(default, false);
       }
       void Feed(params ChatLine[] lines)
       {
-        publish.Invoke(null, new object[] { lines });
+        _session.Publish(lines);
         for (int i = 0; i < 4; i++)
         {
           Frame();
@@ -187,7 +210,7 @@ namespace Element.Editor
       Debug.Log($"ELEMENT_CHAT_UPDATE {name} {frames} steady frames, {count} allocation calls, {micros:F2} us/frame");
       // A realistic steady stream appends one message and reuses five rows.
       // Measure a complete UI pass as well as the separate recording test in .NET.
-      var deliver = (Action<ChatLine[]>)publish.CreateDelegate(typeof(Action<ChatLine[]>));
+      Action<ChatLine[]> deliver = _session.Publish;
       var snapshots = new ChatLine[72][];
       var page = batch;
       for (int i = 0; i < snapshots.Length; i++)
@@ -643,14 +666,14 @@ namespace Element.Editor
           state => SaveFrame(camera, texture, canvases, name + "-" + state),
           Korean(name)
         );
-        if (ChatSession.ReplayAvailable)
+        if (_session.ReplayAvailable)
         {
           Press(ButtonWith(L("이름·채팅을 리플레이에 저장", "Save names and chat in replays")));
           Apply();
-          Assert(!ChatSession.Record, "Opt out before connecting");
+          Assert(!_session.Record, "Opt out before connecting");
           Press(ButtonWith(L("이름·채팅을 리플레이에 저장", "Save names and chat in replays")));
           Apply();
-          Assert(ChatSession.Record, "Re-enable recording");
+          Assert(_session.Record, "Re-enable recording");
         }
         Press(PlaySample());
         Apply();
@@ -662,7 +685,7 @@ namespace Element.Editor
         // Element saves a fresh placement's defaults as JSON on its first button press.
         Assert(
           (Working().Length == 0 || Working() == JsonUtility.ToJson(new ChatSettings()))
-            && ChatSession.Display.Length == 0,
+            && _session.Display.Length == 0,
           "Sample only affects preview: " + Working()
         );
         Press(PlaySample());

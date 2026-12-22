@@ -2,7 +2,11 @@ using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using ElementChat;
+using ElementChat.Chat;
+using ElementChat.Tests.Support;
+using ElementChat.YouTube.Channels;
+using ElementChat.YouTube.LiveChat;
+using ElementChat.YouTube.Web;
 using TMPro;
 using UnityEngine;
 
@@ -78,7 +82,6 @@ namespace Element.Editor
     )
     {
       var fixture = new ChannelFixture { Korean = korean };
-      string stored = "";
       string handle = korean ? "@한별" : "@Daybreak";
       int Copies(string word) =>
         workspace.GetComponentsInChildren<TextMeshProUGUI>(false).Count(t => t.text.Contains(word));
@@ -94,25 +97,21 @@ namespace Element.Editor
         apply();
       }
 
-      ChatSession.Stop();
-      ChatSession.Start(
-        Debug.LogWarning,
-        rememberChannel: value => stored = value,
-        directory: _ => fixture,
-        chat: () => fixture
-      );
-      long now = ChatSession.NowMs;
+      StopChat();
+      var preferences = new MemoryPreferences();
+      StartChat(preferences, _ => fixture, () => fixture);
+      long now = _session.NowMs;
       void Wait(Func<bool> ready)
       {
         bool ok = SpinWait.SpinUntil(
           () =>
           {
-            ChatSession.Update(now);
+            _session.Tick(now);
             return ready();
           },
           3000
         );
-        Assert(ok, "Editor channel state: " + ChatSession.Status + " " + ChatSession.Video);
+        Assert(ok, "Editor channel state: " + _session.Status + " " + _session.Video);
         apply();
       }
       try
@@ -123,7 +122,7 @@ namespace Element.Editor
         Assert(
           Copies(L("방송 · 이번 한 번", "Stream · this once")) == 0
             && Copies(L("채널 · 자동 연결", "Channel · auto-connects")) == 0
-            && !ChatSession.Active,
+            && !_session.Active,
           "Invalid source cleared"
         );
         Readable(L("YouTube 주소 확인", "Check YouTube link"));
@@ -134,41 +133,42 @@ namespace Element.Editor
         Enter("https://www.youtube.com/" + handle + "/streams?source=example");
         Assert(Copies(L("채널 · 자동 연결", "Channel · auto-connects")) == 1, "Channel auto-connect notice");
         press(L("연결", "Connect"));
-        Wait(() => ChatSession.Status == ConnectionState.Waiting);
+        Wait(() => _session.Status == ConnectionState.Waiting);
         Assert(
-          stored == handle + "|" + fixture.ChannelId && Copies(L("방송 대기 중", "Waiting for a stream")) == 1,
+          preferences.Channel == handle + "|" + fixture.ChannelId
+            && Copies(L("방송 대기 중", "Waiting for a stream")) == 1,
           "Remembered channel without the share parameters, visible waiting state"
         );
         save("waiting");
         fixture.Videos = new[] { "stream-aaaa" };
         now += 1200;
-        ChatSession.Update(now);
+        _session.Tick(now);
         press(L("지금 확인", "Check now"));
-        Wait(() => ChatSession.Status == ConnectionState.Live && ChatSession.Display.Length == 1);
+        Wait(() => _session.Status == ConnectionState.Live && _session.Display.Length == 1);
         string first = L("첫 방송", "First stream");
         string second = L("다시 왔어요", "We're back");
         Assert(Copies(first) == 2 && Copies("LIVE") == 1, "Only the two scenes mirror live text");
         save("live");
         press(L("예시", "Sample"));
         apply();
-        Assert(Copies(first) == 0 && ChatSession.Display.Length == 1, "Sample mode never replaces live input");
+        Assert(Copies(first) == 0 && _session.Display.Length == 1, "Sample mode never replaces live input");
         fixture.Videos = new[] { "stream-bbbb", "stream-aaaa" };
         // The previous chat still works and the next scheduled check is
         // several seconds away. A manual check should find the restart now.
         now += 1100;
-        ChatSession.Update(now);
+        _session.Tick(now);
         Readable(L("지금 확인", "Check now"));
         press(L("지금 확인", "Check now"));
         Wait(() => fixture.Opening);
         press(L("실시간", "Live"));
         apply();
         Assert(
-          ChatSession.Video == "stream-aaaa" && Copies(first) == 2 && Copies(second) == 0 && Copies("LIVE") == 1,
+          _session.Video == "stream-aaaa" && Copies(first) == 2 && Copies(second) == 0 && Copies("LIVE") == 1,
           "Both scenes keep showing the still-live room while the next one opens"
         );
         press(L("예시", "Sample"));
         fixture.OpenReplacement.SetResult("stream-bbbb");
-        Wait(() => ChatSession.Video == "stream-bbbb" && ChatSession.Display.Length == 1);
+        Wait(() => _session.Video == "stream-bbbb" && _session.Display.Length == 1);
         Assert(Copies(second) == 0, "The sample stays selected when a new stream starts");
         press(L("실시간", "Live"));
         apply();
@@ -176,7 +176,7 @@ namespace Element.Editor
         press(L("연결 해제", "Disconnect"));
         apply();
         Assert(
-          !ChatSession.Active && stored == "" && ChatSession.Display.Length == 0 && Copies(second) == 0,
+          !_session.Active && preferences.Channel == "" && _session.Display.Length == 0 && Copies(second) == 0,
           "Disconnect clears chat and disables auto-connect"
         );
         void Readable(string words)
@@ -194,7 +194,7 @@ namespace Element.Editor
         string longest = "@" + new string(korean ? '봄' : 'W', 30);
         Enter(longest);
         press(L("연결", "Connect"));
-        Wait(() => ChatSession.Status == ConnectionState.WebChanged);
+        Wait(() => _session.Status == ConnectionState.WebChanged);
         save("unavailable");
         Readable(L("채팅을 읽지 못했어요", "We couldn't read chat"));
         Readable(L("채널을 저장했어요", "Channel saved."));
@@ -202,45 +202,48 @@ namespace Element.Editor
         Readable(L("지금 확인", "Check now"));
         fixture.Failure = ConnectionState.RateLimited;
         now += 1100;
-        ChatSession.Update(now);
+        _session.Tick(now);
         press(L("지금 확인", "Check now"));
-        Wait(() => ChatSession.Status == ConnectionState.RateLimited);
+        Wait(() => _session.Status == ConnectionState.RateLimited);
         Readable("1:00");
         now += 10000;
-        ChatSession.Update(now);
+        _session.Tick(now);
         apply();
         Readable("0:50");
         Assert(Copies(L("지금 확인", "Check now")) == 0, "No retries during the server cooldown");
         fixture.Failure = ConnectionState.Idle;
         now += 50001;
-        Wait(() => ChatSession.Status == ConnectionState.Waiting);
+        Wait(() => _session.Status == ConnectionState.Waiting);
         save("long");
         Readable(L("방송 대기 중", "Waiting for a stream"));
         Readable(L("연결 해제", "Disconnect"));
         Readable(L("지금 확인", "Check now"));
-        Assert(stored == longest + "|" + fixture.ChannelId, "The actual channel remains intact");
+        Assert(preferences.Channel == longest + "|" + fixture.ChannelId, "The actual channel remains intact");
         press(L("연결 해제", "Disconnect"));
         apply();
         string legacy = "user/" + new string(korean ? '라' : 'W', 100);
         Enter("https://youtube.com/" + legacy);
         press(L("연결", "Connect"));
-        Wait(() => ChatSession.Status == ConnectionState.Waiting);
+        Wait(() => _session.Status == ConnectionState.Waiting);
         save("legacy");
         Readable(L("방송 대기 중", "Waiting for a stream"));
         Readable(L("연결 해제", "Disconnect"));
         Readable(L("지금 확인", "Check now"));
-        Assert(stored == legacy + "|" + fixture.ChannelId, "Display clipping keeps the stored channel intact");
+        Assert(
+          preferences.Channel == legacy + "|" + fixture.ChannelId,
+          "Display clipping keeps the stored channel intact"
+        );
         press(L("연결 해제", "Disconnect"));
         apply();
         fixture.Ended = true;
         Enter("https://youtu.be/stream-aaaa");
         press(L("연결", "Connect"));
-        Wait(() => ChatSession.Status == ConnectionState.Ended);
+        Wait(() => _session.Status == ConnectionState.Ended);
         Readable(L("방송이 끝났어요.", "This stream has ended."));
         Assert(
-          !ChatSession.Active
-            && ChatSession.Display.Length == 0
-            && stored == ""
+          !_session.Active
+            && _session.Display.Length == 0
+            && preferences.Channel == ""
             && Copies(L("지금 확인", "Check now")) == 0
             && Copies("LIVE") == 0,
           "No live actions after direct broadcast ends"
@@ -253,8 +256,8 @@ namespace Element.Editor
       }
       finally
       {
-        ChatSession.Stop();
-        ChatSession.Start(Debug.LogWarning);
+        StopChat();
+        StartChat();
       }
     }
   }

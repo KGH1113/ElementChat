@@ -20,20 +20,33 @@ fs.writeFileSync(path.join(target, 'ChatViewport.cs'),
   'internal static class ChatViewport { internal static UnityEngine.Vector2Int? Size { get; set; } }\n');
 const folder = path.join(target, 'ElementChat');
 fs.mkdirSync(folder, {recursive: true});
-const files = ['ChatLine.cs', 'ChatSession.cs', 'ChatText.cs'];
-for (const area of ['YouTube', 'Replay', 'Overlay'])
-  for (const name of fs.readdirSync(path.join(root, area)))
-    if (name.endsWith('.cs')) files.push(path.join(area, name));
+// Every source folder, so a new or moved file needs no list here. Main.cs and
+// Bootstrap/ stay out: they need UnityModManager and the Kit's generated settings,
+// which this project has not. The preview checks them in the built DLL instead.
+const sources = dir => fs.readdirSync(path.join(root, dir), {recursive: true})
+  .filter(name => name.endsWith('.cs'))
+  .map(name => path.join(dir, name));
+const files = ['Chat', 'Session', 'YouTube', 'Replay', 'Overlay', 'Editing'].flatMap(sources);
+const editor = [...sources('Tests/Support'), ...sources('Tests/Editor')];
+
+// The Unity project takes the files flat.
+const names = new Map();
+for (const file of [...files, ...editor]) {
+  const other = names.get(path.basename(file));
+  if (other) throw new Error(`Two source files share a name: ${other} and ${file}`);
+  names.set(path.basename(file), file);
+}
+
+function copy(file, into) {
+  let code = fs.readFileSync(path.join(root, file), 'utf8');
+  if (/^namespace [\w.]+;$/m.test(code))
+    code = code.replace(/^namespace ([\w.]+);$/m, 'namespace $1\n{') + '\n}\n';
+  fs.writeFileSync(path.join(into, path.basename(file)), code);
+}
 
 for (const item of fs.readdirSync(folder))
   if (item.endsWith('.cs') && !files.some(file => path.basename(file) === item))
     fs.unlinkSync(path.join(folder, item));
 
-for (const file of files) {
-  let code = fs.readFileSync(path.join(root, file), 'utf8');
-  if (/^namespace [\w.]+;$/m.test(code))
-    code = code.replace(/^namespace ([\w.]+);$/m, 'namespace $1\n{') + '\n}\n';
-  fs.writeFileSync(path.join(folder, path.basename(file)), code);
-}
-for (const file of ['WebFixture.cs', 'ReplayFixture.cs', 'Editor/ChatPreview.cs', 'Editor/TabMotionPreview.cs', 'Editor/LivePreview.cs', 'Editor/ChannelPreview.cs', 'Editor/CombinedPreview.cs'])
-  fs.copyFileSync(path.join(root, 'Tests', file), path.join(target, 'Editor', path.basename(file)));
+for (const file of files) copy(file, folder);
+for (const file of editor) copy(file, path.join(target, 'Editor'));

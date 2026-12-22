@@ -8,8 +8,9 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Element.Presentation.Overlay.Mods;
-using ElementChat;
-using ElementChat.Tests;
+using ElementChat.Chat;
+using ElementChat.Tests.Support;
+using ElementChat.YouTube.LiveChat;
 using UnityEngine;
 
 namespace Element.Editor
@@ -45,17 +46,21 @@ namespace Element.Editor
       );
       object entry = Activator.CreateInstance(entryType, info, folder);
       var main = plugin.GetType("ElementChat.Main", true);
-      var session = plugin.GetType("ElementChat.ChatSession", true);
-      bool Registered() => (bool)session.GetProperty("ReplayAvailable").GetValue(null);
+      var session = plugin.GetType("ElementChat.Session.ChatSession", true);
+      var current = plugin.GetType("ElementChat.Session.CurrentChat", true).GetProperty("Session");
+      var placement = plugin.GetType("ElementChat.Bootstrap.OverlayPlacement", true);
+      object Current() => current.GetValue(null);
+      bool Registered() =>
+        Current().GetType() == session && (bool)session.GetProperty("ReplayAvailable").GetValue(Current());
       Assert((bool)main.GetMethod("Load").Invoke(null, new[] { entry }), "UMM loads the built mod");
       try
       {
         Assert(Registered() == (_chatReplayAssembly != null), "Binary ReplayApi registration");
         Assert(
-          !(bool)main.GetMethod("HasPlacedOverlay", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null),
+          !(bool)placement.GetMethod("HasPlacedOverlay").Invoke(null, null),
           "Read an uninitialized installed kit safely"
         );
-        var element = Activator.CreateInstance(plugin.GetType("ElementChat.ChatElement", true));
+        var element = Activator.CreateInstance(plugin.GetType("ElementChat.Overlay.ChatElement", true));
         var type = kit.GetType("ElementKit.OverlayElement", true);
         Assert(type.IsInstanceOfType(element), "Real Kit recognizes the built element");
         object Run(string method, params object[] args) =>
@@ -98,7 +103,7 @@ namespace Element.Editor
         );
         Run("RunLoad", "");
         settings = settingsProp.GetValue(element);
-        var presets = plugin.GetType("ElementChat.ChatPresets", true);
+        var presets = plugin.GetType("ElementChat.Overlay.Settings.ChatPresets", true);
         presets
           .GetMethod("Light", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)
           .Invoke(null, new[] { settings });
@@ -116,10 +121,11 @@ namespace Element.Editor
         var stream = Environment.GetEnvironmentVariable("ELEMENT_CHAT_UNITY_STREAM");
         if (!string.IsNullOrEmpty(stream))
         {
-          var update = (Action)session.GetMethod("Update", Type.EmptyTypes).CreateDelegate(typeof(Action));
+          var live = Current();
+          var update = (Action)session.GetMethod("Tick", Type.EmptyTypes).CreateDelegate(typeof(Action), live);
           var display = session.GetProperty("Display");
-          Assert((bool)session.GetMethod("Connect").Invoke(null, new object[] { stream }), "Link-only connect");
-          var wakes = session.GetProperty("Wakeups", BindingFlags.NonPublic | BindingFlags.Static);
+          Assert((bool)session.GetMethod("Connect").Invoke(live, new object[] { stream }), "Link-only connect");
+          var wakes = session.GetProperty("Wakeups", BindingFlags.NonPublic | BindingFlags.Instance);
           int count = 0;
           Array initial = null;
           long start = 0;
@@ -128,27 +134,27 @@ namespace Element.Editor
           while (timer.ElapsedMilliseconds < 45000)
           {
             update();
-            var rows = (Array)display.GetValue(null);
+            var rows = (Array)display.GetValue(live);
             count = rows.Length;
             if (count > 0 && initial == null)
             {
               initial = rows;
               start = timer.ElapsedMilliseconds;
             }
-            refreshed = count > 0 && rows != initial && (int)wakes.GetValue(null) > 0;
-            if (refreshed || !(bool)session.GetProperty("Active").GetValue(null))
+            refreshed = count > 0 && rows != initial && (int)wakes.GetValue(live) > 0;
+            if (refreshed || !(bool)session.GetProperty("Active").GetValue(live))
               break;
             Thread.Sleep(20);
           }
-          Assert(count > 0 && count <= 10, "Unity online connection: " + session.GetProperty("Status").GetValue(null));
-          Assert(refreshed, "Unity push refresh, wakeups " + wakes.GetValue(null));
+          Assert(count > 0 && count <= 10, "Unity online connection: " + session.GetProperty("Status").GetValue(live));
+          Assert(refreshed, "Unity push refresh, wakeups " + wakes.GetValue(live));
           Debug.Log(
             "ELEMENT_CHAT_PUSH first snapshot to changed snapshot " + (timer.ElapsedMilliseconds - start) + " ms"
           );
           Run("RunShow", false, true);
           Run("RunPolls");
-          session.GetMethod("Disconnect").Invoke(null, null);
-          Assert(((Array)display.GetValue(null)).Length == 0, "Clear online messages");
+          session.GetMethod("Disconnect").Invoke(live, null);
+          Assert(((Array)display.GetValue(live)).Length == 0, "Clear online messages");
           Debug.Log("ELEMENT_CHAT_ONLINE_OK built DLL received " + count + " rows on Unity Mono");
         }
       }
@@ -164,8 +170,8 @@ namespace Element.Editor
     // request, decoding, moderation, dispatch, UI and replay paths.
     private sealed class StreamFixture : HttpMessageHandler
     {
-      internal int Requests;
-      internal string Payload;
+      public int Requests;
+      public string Payload;
 
       protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel)
       {
@@ -197,7 +203,7 @@ namespace Element.Editor
       object run = null;
       if (_chatReplayAssembly != null)
       {
-        Assert(ChatSession.ReplayAvailable && ChatSession.Record, "Ready to capture the live chat");
+        Assert(_session.ReplayAvailable && _session.Record, "Ready to capture the live chat");
         run = Api("Recording.RunStateCapture")
           .GetMethod("Begin")
           .Invoke(null, new object[] { "chat-preview", (Func<long>)(() => timeUs) });
@@ -206,7 +212,7 @@ namespace Element.Editor
       {
         for (int i = 0; i < 4; i++)
         {
-          ChatSession.Update();
+          _session.Tick();
           element.Refresh(default, false);
           Settle();
         }
@@ -218,24 +224,24 @@ namespace Element.Editor
         return Shows("Luna") && Shows(message) && Shows("₩5,000") && Shows("GG!") && !Shows("deleted");
       }
       timeUs = 500000;
-      ChatSession.Begin("a_b-Cd12x3Z", () => new YouTubeApi(http));
+      _session.Begin("a_b-Cd12x3Z", () => new YouTubeApi(http));
       Assert(
         SpinWait.SpinUntil(
           () =>
           {
-            ChatSession.Update();
-            return ChatSession.Status == ConnectionState.Live && ChatSession.Display.Length == 2;
+            _session.Tick();
+            return _session.Status == ConnectionState.Live && _session.Display.Length == 2;
           },
           3000
         ),
-        "Mock YouTube connection on Unity: " + ChatSession.Status
+        "Mock YouTube connection on Unity: " + _session.Status
       );
       Paint();
       Assert(http.Requests == 2 && HasChat(), "Decoded YouTube messages reach Element's canvas");
       timeUs = 1200000;
-      ChatSession.Disconnect();
+      _session.Disconnect();
       Paint();
-      Assert(ChatSession.Display.Length == 0 && !HasChat(), "Disconnect clears in-game rows");
+      Assert(_session.Display.Length == 0 && !HasChat(), "Disconnect clears in-game rows");
       if (run == null)
         return;
       object captured = run.GetType().GetMethod("Close").Invoke(run, null);
@@ -253,9 +259,9 @@ namespace Element.Editor
       try
       {
         Advance(499999);
-        Assert(ChatSession.Playing && !HasChat(), "No replay messages before the first event");
+        Assert(_session.Playing && !HasChat(), "No replay messages before the first event");
         Advance(500000);
-        Assert(HasChat() && !ChatSession.Active, "Replay displays the same rows offline");
+        Assert(HasChat() && !_session.Active, "Replay displays the same rows offline");
         SaveFrame(camera, texture, canvases, name + "-replay", false);
         Advance(1200000);
         Assert(!HasChat(), "Clear event in replay");
@@ -269,7 +275,7 @@ namespace Element.Editor
         playback.GetType().GetMethod("End").Invoke(playback, null);
       }
       Paint();
-      Assert(!ChatSession.Playing && !HasChat(), "End restores disconnected state");
+      Assert(!_session.Playing && !HasChat(), "End restores disconnected state");
     }
   }
 }
