@@ -5,6 +5,7 @@ using ElementChat.Tests.Editing;
 using ElementChat.Tests.Overlay;
 using ElementChat.Tests.Replay;
 using ElementChat.Tests.Session;
+using ElementChat.Tests.Updates;
 using ElementChat.Tests.YouTube;
 
 namespace ElementChat.Tests;
@@ -16,6 +17,7 @@ internal static class Program
   {
     ManifestTests.Run();
     ArchitectureTests.Run();
+    UpdateTests.Run();
     ChatTextTests.Run();
     ChannelInputTests.Run();
     ConnectionTests.Run();

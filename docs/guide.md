@@ -4,10 +4,12 @@
 
 [Element](https://github.com/KGH1113/Element) 2.0.2 이상이 필요합니다.
 
-1. `ElementChat.zip`의 `ElementChat` 폴더를 얼불춤의 `Mods`에 넣습니다.
+1. [최신 릴리스](https://github.com/KGH1113/ElementChat/releases/latest)에서 `ElementChat-windows.zip`이나 `ElementChat-macos.zip`을 받아, 안에 있는 `ElementChat` 폴더를 얼불춤의 `Mods`에 넣습니다.
 2. 게임에서 **왼쪽 Ctrl + F9 → 오버레이 → 요소 추가 → 기타 → YouTube 실시간 채팅**을 선택합니다.
 3. **채널 주소나 방송 링크**에 `@핸들` 또는 채널 주소를 넣고 **연결**을 누릅니다. 한 방송만 보려면 해당 영상의 링크를 넣으세요.
 4. 아래에서 모양을 고르고 **완료**를 누릅니다. 원하는 자리에 배치한 뒤 저장합니다.
+
+그다음부터는 게임을 켤 때 새 버전을 스스로 받아 적용합니다. 끄려면 UMM 창(Ctrl + F10)에서 ElementChat의 **자동 업데이트**를 끄세요.
 
 TUFReplay가 있으면 채팅 저장이 기본으로 켜집니다. 리플레이를 공유하면 시청자 이름과 메시지도 함께 전달됩니다.
 
@@ -56,21 +58,23 @@ TUFReplay가 있으면 채팅 저장이 기본으로 켜집니다. 리플레이�
 
 ## 개발용 확인
 
-폴더 구조와 지켜야 할 계약은 [architecture.md](architecture.md)를 보세요.
+폴더 구조와 지켜야 할 계약은 [architecture.md](architecture.md), 업데이트와 릴리스는 [auto-update.md](auto-update.md)를 보세요.
 
-ElementChat 저장소의 최상위 폴더에서 실행합니다. .NET 8 SDK 이상, 얼불춤, UnityModManager와 ElementKit API 4를 포함한 Element가 필요합니다. 일반 빌드와 테스트, 패키징에는 설치된 Element의 라이브러리를 사용합니다. 이름과 외곽선에서 단색을 고르려면 `ColorPicker`의 `gradient` 옵션이 포함된 ElementKit 4가 필요합니다.
+ElementChat 저장소의 최상위 폴더에서 실행합니다. .NET 8 SDK 이상, 얼불춤, UnityModManager와 ElementKit API 4를 포함한 Element가 필요합니다. 일반 빌드와 테스트, 패키징에는 설치된 Element의 라이브러리와 [Element](https://github.com/KGH1113/Element) 소스의 런처, 업데이터를 사용합니다. 이름과 외곽선에서 단색을 고르려면 `ColorPicker`의 `gradient` 옵션이 포함된 ElementKit 4가 필요합니다.
 
 macOS의 Steam 기본 경로가 아니라면 이 저장소의 `.env`에 경로를 지정하세요. [설정 예시](../.env.example)를 복사해 필요한 항목만 바꿀 수 있습니다. 게임 경로는 `ADOFAI_DIR`, 라이브러리와 모드 폴더는 각각 `ADOFAI_MANAGED`와 `ADOFAI_MODS_DIR`입니다. 다른 버전의 Element를 대상으로 빌드할 때는 `ElementKit.dll`과 `ElementUI.Core.dll`이 있는 폴더를 `ELEMENT_RUNTIME_DIR`로 지정하세요.
 
-Unity 통합 검사에는 Element의 테스트 프로젝트와 Unity 에디터가 필요합니다. Element 소스가 `../impl-resourcepack` 이외의 경로에 있다면 `ELEMENT_SOURCE_ROOT`로 지정하세요. 검사에 사용할 Unity 실행 파일은 `UNITY_EXE`로 바꿀 수 있습니다.
+Element 소스가 `../impl-resourcepack` 이외의 경로에 있다면 `ELEMENT_SOURCE_ROOT`로 지정하세요. Unity 통합 검사에는 Element의 테스트 프로젝트와 Unity 에디터가, 업데이트 검사에는 Unity 에디터에 들어 있는 Mono가 필요합니다. 검사에 사용할 Unity 실행 파일은 `UNITY_EXE`로 바꿀 수 있습니다.
 
 | 명령 | 확인하는 내용 |
 | --- | --- |
 | `./scripts/run.sh build` | 모드와 테스트 빌드 |
 | `./scripts/run.sh check` | 빌드, 응답 처리, 연결 종료, 배치, 메모리 할당, 설치된 TUFReplay DLL이 있으면 실제 저장과 재생 |
 | `./scripts/run.sh ui-check` | 별도 Unity 프로젝트에서 배포 DLL 로드, 한국어·영어 편집기 렌더링, 모의 YouTube 응답을 설치된 TUFReplay로 기록·재생, 메모리 할당 측정 |
-| `./scripts/run.sh package` | 빌드와 테스트 후 `build/ElementChat.zip` 검증 |
-| `./scripts/run.sh install` | 검증한 두 파일만 `Mods/ElementChat`에 설치 |
+| `./scripts/run.sh package` | 테스트 후 `build/ElementChat-macos.zip`, `ElementChat-windows.zip`과 업데이트 매니페스트 생성 |
+| `./scripts/run.sh update-check` | 게임 없이 진짜 UnityModManager로 켜서 업데이트, 되돌리기, 끊긴 네트워크 확인 |
+| `./scripts/run.sh install` | 테스트 후 `Mods/ElementChat`에 설치. 게임이 켜져 있으면 멈춤 |
+| `./scripts/run.sh release` | 확인을 모두 거친 패키지를 GitHub 릴리스로 게시 |
 
 ElementKit과 ElementUI는 Element가 공급합니다. TUFReplay는 선택 사항입니다.
 

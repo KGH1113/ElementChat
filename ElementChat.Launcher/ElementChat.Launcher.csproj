@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- What UMM starts: it picks the version to run and updates it. The sources are Element's launcher, because one
+       that is out can't be rolled back and theirs is proven. It must start without Element, so no ElementKit. -->
+  <Import Project="$(ElementSourceRoot)/Element.Launcher/Launcher.projitems" Condition="Exists('$(ElementSourceRoot)/Element.Launcher/Launcher.projitems')" />
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <!-- Always the same: a version is told by its folder, not by this assembly. -->
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../ElementChat/Updates/ModIdentity.cs" Link="Updates/ModIdentity.cs" />
+    <Reference Include="UnityModManager" HintPath="$(UnityModManagerDll)" Private="false" />
+    <Reference Include="Newtonsoft.Json" HintPath="$(AdofaiManaged)/Newtonsoft.Json.dll" Private="false" />
+  </ItemGroup>
+</Project>

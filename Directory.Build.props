@@ -13,6 +13,9 @@
     <ModsDir>$(ADOFAI_MODS_DIR)</ModsDir>
     <ModsDir Condition="'$(ModsDir)' == ''">$(AdofaiDir)/Mods</ModsDir>
     <ElementRuntimeDir Condition="'$(ElementRuntimeDir)' == ''">$(ELEMENT_RUNTIME_DIR)</ElementRuntimeDir>
+    <!-- Element's repository, for the launcher and the updater every mod of its kind shares. -->
+    <ElementSourceRoot>$(ELEMENT_SOURCE_ROOT)</ElementSourceRoot>
+    <ElementSourceRoot Condition="'$(ElementSourceRoot)' == ''">$(MSBuildThisFileDirectory)../impl-resourcepack</ElementSourceRoot>
   </PropertyGroup>
 
   <!-- The updater can activate a different runtime from the launcher's Info.json. -->
@@ -35,5 +38,7 @@
            Text="Game libraries not found. Set ADOFAI_MANAGED and UNITY_MOD_MANAGER_DLL in ElementChat's .env." />
     <Error Condition="!Exists('$(ElementKitDll)') or !Exists('$(ElementUiDll)')"
            Text="ElementKit or ElementUI.Core is missing. Install Element with Kit API 4 or set ELEMENT_RUNTIME_DIR to the folder containing both DLLs." />
+    <Error Condition="!Exists('$(ElementSourceRoot)/Element.Launcher/Launcher.projitems') or !Exists('$(ElementSourceRoot)/Element.Updater/Updater.projitems')"
+           Text="The shared launcher and updater are missing. Clone https://github.com/KGH1113/Element (2.1.0 or newer) and set ELEMENT_SOURCE_ROOT to it." />
   </Target>
 </Project>

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Run by Unity's Mono, which the game uses too: .NET doesn't load UMM the way the game does. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="UnityModManager" HintPath="$(UnityModManagerDll)" Private="false" />
+    <Reference Include="Newtonsoft.Json" HintPath="$(AdofaiManaged)/Newtonsoft.Json.dll" Private="false" />
+  </ItemGroup>
+</Project>

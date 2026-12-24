@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- What the launcher runs to find, check and unpack a newer release. The sources are Element's updater. -->
+  <Import Project="$(ElementSourceRoot)/Element.Updater/Updater.projitems" Condition="Exists('$(ElementSourceRoot)/Element.Updater/Updater.projitems')" />
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <!-- Always the same: a version is told by its folder, not by this assembly. -->
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../ElementChat/Updates/ModIdentity.cs" Link="Updates/ModIdentity.cs" />
+    <Reference Include="UnityModManager" HintPath="$(UnityModManagerDll)" Private="false" />
+    <Reference Include="Newtonsoft.Json" HintPath="$(AdofaiManaged)/Newtonsoft.Json.dll" Private="false" />
+  </ItemGroup>
+</Project>

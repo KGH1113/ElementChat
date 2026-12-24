@@ -1,7 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <!-- What the launcher and the updater report, and the switch they read. The sources are Element's. -->
+  <Import Project="$(ElementSourceRoot)/Element.Updater/Shared/Shared.projitems" Condition="Exists('$(ElementSourceRoot)/Element.Updater/Shared/Shared.projitems')" />
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
-    <Version>0.4.1</Version>
+    <Version>0.5.0</Version>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
   </PropertyGroup>
   <ItemGroup>
@@ -13,6 +15,8 @@
     <Analyzer Include="$(ELEMENT_UI_ANALYZER)" Condition="'$(ELEMENT_UI_ANALYZER)' != ''" />
     <Reference Include="UnityModManager" HintPath="$(UnityModManagerDll)" Private="false" />
     <Reference Include="Newtonsoft.Json" HintPath="$(AdofaiManaged)/Newtonsoft.Json.dll" Private="false" />
+    <!-- Only for the game's language. An alias, because the game's own types have names such as ours. -->
+    <Reference Include="Assembly-CSharp" HintPath="$(AdofaiManaged)/Assembly-CSharp.dll" Private="false" Aliases="adofai" />
     <Reference Include="UnityEngine.CoreModule" HintPath="$(AdofaiManaged)/UnityEngine.CoreModule.dll" Private="false" />
     <Reference Include="UnityEngine.IMGUIModule" HintPath="$(AdofaiManaged)/UnityEngine.IMGUIModule.dll" Private="false" />
   </ItemGroup>

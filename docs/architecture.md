@@ -2,9 +2,11 @@
 
 ElementChat is a Unity Mod Manager mod that adds a YouTube live chat element to the Element overlay.
 The mod is the project in `ElementChat/`, and its tests are the one beside it, `ElementChat.Tests/`.
+`ElementChat.Launcher/` and `ElementChat.Updater/` are what UMM starts it through ([Updates](#updates)).
 A folder's path is its namespace (`ElementChat/YouTube/LiveChat` is `ElementChat.YouTube.LiveChat`), with
-one top-level type per file, named after it (`ChatPalette.cs` is the other half of `ChatSettings`). File
-base names are unique, because the Unity preview copies the sources flat.
+one top-level type per file, named after it (`ChatPalette.cs` is the other half of `ChatSettings`). Only
+`Updates/ModIdentity` has another namespace, the one Element's shared sources look in. File base names are
+unique, because the Unity preview copies the sources flat.
 
 ## Folders and what each may know
 
@@ -12,13 +14,14 @@ In `ElementChat/`:
 
 | Folder | Holds | May know |
 | --- | --- | --- |
-| `Main.cs` | UMM's entry, `ElementChat.Main.Load`; forwards UMM's callbacks | `Bootstrap` |
+| `Main.cs` | UMM's entry, `ElementChat.Main.Load`; forwards UMM's callbacks | `Bootstrap`, `Updates` |
 | `Bootstrap/` | `ChatMod` (composition root), `ChatPreferences`, `OverlayPlacement` | everything it connects |
 | `Chat/` | what a chat is: lines, connection state, text filter | no other folder |
 | `Session/` | which chat is shown now, and the ports it needs | `Chat`, `YouTube` |
 | `YouTube/Web/` | bounded, cancellable requests to youtube.com | `Chat` |
 | `YouTube/Channels/` | a channel's live streams and following them | `Chat`, `Web` |
 | `YouTube/LiveChat/` | one stream's chat: reading, polling, push | `Chat`, `Web`, `Channels` |
+| `Updates/` | this mod's name and address for the shared launcher, the update switch, UMM's panel | no other folder |
 | `Replay/` | chat in TUFReplay's replays | `Chat`, `Session`'s `IChatReplay` |
 | `Overlay/` | the element in the game: `Settings`, `Look`, `Feed`, `Body` | `Chat`, `Session` |
 | `Editing/` | the editing screen and toolbar: `Window`, `Inspector`, `Connection` | `Chat`, `Session`, `Overlay`, `YouTubeInput` |
@@ -39,8 +42,9 @@ In `Editing/Connection`, what the panel holds and does (`ConnectionForm`, `Conne
 are small views that read it.
 
 Tests follow the same folders in `ElementChat.Tests/`; its `Support` holds asserts and fixtures, and its
-`Editor` the Unity previews. The previews compile every source folder except `Bootstrap/`, which
-needs UnityModManager and ElementKit's generated settings; they check it through the built DLL.
+`Editor` the Unity previews. The previews compile every source folder except `Bootstrap/` and `Updates/`,
+which need UnityModManager, ElementKit's generated settings and Element's launcher sources; they check them
+through the built DLL.
 
 ## Seams
 
@@ -65,6 +69,18 @@ needs UnityModManager and ElementKit's generated settings; they check it through
   one (a push notification or the page's interval, on the caller's clock) and reports whether push is
   ready, so `ChatPoller` and `ChatConnection` never ask which source they have.
 
+## Updates
+
+UMM starts `ElementChat.Launcher`, which picks a version folder, updates it and calls `Main.Load` in it
+([auto-update.md](auto-update.md), Korean). `ElementChat.Launcher/` and `ElementChat.Updater/` compile
+Element's sources with this mod's `ModIdentity`, so there is nothing of their own to change here.
+
+- UMM's entry then names the launcher's assembly, where Element would find no elements. `ModEntryAssembly`
+  points it at the mod.
+- `Info.json` says which ElementKit the build needs (`ElementKit`). `ManifestTests` holds it against the DLL,
+  and the release manifest carries it, so a copy beside an older Element waits.
+- `Main.Load` must succeed without Element. A failed start marks the version as broken for good.
+
 ## Contracts that must not change
 
 - `ElementChat.Main.Load`, the element
@@ -78,5 +94,6 @@ needs UnityModManager and ElementKit's generated settings; they check it through
   find events by class name.
 - A steady `Tick`, `Display` and feed read allocate nothing on the game thread, and cancelling HTTP never
   runs on Unity's thread.
+- What an older launcher and updater expect of a new release ([auto-update.md](auto-update.md)).
 - ElementKit and ElementUI are referenced with `Private="false"`, the mod loads without TUFReplay, and
   `Info.json` and the project have the same version.

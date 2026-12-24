@@ -20,10 +20,10 @@ fs.writeFileSync(path.join(target, 'ChatViewport.cs'),
   'internal static class ChatViewport { internal static UnityEngine.Vector2Int? Size { get; set; } }\n');
 const folder = path.join(target, 'ElementChat');
 fs.mkdirSync(folder, {recursive: true});
-// Every source of the mod, so a new or moved file needs no list here. Main.cs and
-// Bootstrap/ stay out: they need UnityModManager and the Kit's generated settings,
-// which this project has not. The preview checks them in the built DLL instead.
-const skipped = ['Main.cs', 'Bootstrap', 'bin', 'obj'];
+// Every source of the mod, so a new or moved file needs no list here. Main.cs, Bootstrap/
+// and Updates/ stay out: they need UnityModManager, the Kit's generated settings and the
+// launcher's sources, which this project has not. The preview starts the built DLL instead.
+const skipped = ['Main.cs', 'Bootstrap', 'Updates', 'bin', 'obj'];
 const sources = dir => fs.readdirSync(path.join(root, dir), {recursive: true})
   .filter(name => name.endsWith('.cs'))
   .map(name => path.join(dir, name));

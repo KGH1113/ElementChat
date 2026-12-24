@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Reflection;
 using System.Text.Json;
+using Element.Updates;
 using ElementChat.Bootstrap;
 using ElementChat.Overlay;
 using ElementChat.Overlay.Settings;
@@ -27,6 +28,10 @@ internal static class ManifestTests
         && typeof(ElementChat.Main).GetMethod("Load")?.ReturnType == typeof(bool),
       "UMM entry"
     );
+    Check(
+      Read("Id") == ModIdentity.Id && Read("EntryMethod") == ModIdentity.EntryMethod,
+      "the launcher and the updater serve this mod"
+    );
     var element = typeof(ChatElement).GetCustomAttribute<ElementKit.ElementAttribute>();
     Check(
       element != null
@@ -35,6 +40,10 @@ internal static class ManifestTests
         && element.Scales
         && !element.ScreenSurface,
       "ElementKit registration"
+    );
+    Check(
+      info.RootElement.GetProperty("ElementKit").GetInt32() == element.BuiltWith,
+      "Info.json names another ElementKit than the build needs, and beside an older Element an update must wait"
     );
     Check(Read("Id") + "/" + element.Key == OverlayPlacement.TemplateId, "placements are looked up under the element");
     Check(

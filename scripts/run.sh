@@ -3,8 +3,11 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 case "${1:-help}" in
-  build|check|install|package|ui-check) ;;
-  help|--help|-h) echo 'Usage: ./scripts/run.sh build|check|ui-check|package|install'; exit 0 ;;
+  build|check|ui-check|package|update-check|install|release) ;;
+  help|--help|-h)
+    echo 'Usage: ./scripts/run.sh build|check|ui-check|package|update-check [scenario]|install|release [--yes]'
+    exit 0
+    ;;
   *) echo "Unknown task: $1" >&2; exit 2 ;;
 esac
 
@@ -23,23 +26,32 @@ export UNITY_MOD_MANAGER_DLL="${UNITY_MOD_MANAGER_DLL:-$ADOFAI_MANAGED/UnityModM
 if [[ -z "${DOTNET_EXE:-}" ]]; then
   DOTNET_EXE="$(command -v dotnet || printf '%s/dotnet' "${DOTNET_ROOT:-$HOME/.dotnet}")"
 fi
+export DOTNET_EXE
 
-# Only the Unity integration tests need the host's source tree.
-if [[ "$1" == ui-check || "${ELEMENT_CHAT_TEST_LOCAL_KIT:-0}" == 1 ]]; then
-  export ELEMENT_SOURCE_ROOT="${ELEMENT_SOURCE_ROOT:-$root/../impl-resourcepack}"
-fi
+# Element's repository: the launcher and the updater are its sources, and ui-check runs in its Unity project.
+export ELEMENT_SOURCE_ROOT="${ELEMENT_SOURCE_ROOT:-$root/../impl-resourcepack}"
 if [[ "${ELEMENT_CHAT_TEST_LOCAL_KIT:-0}" == 1 ]]; then
   export ELEMENT_KIT_DLL="${ELEMENT_KIT_DLL:-$ELEMENT_SOURCE_ROOT/build/Element/ElementKit.dll}"
 fi
-if [[ -n "${ELEMENT_SOURCE_ROOT:-}" && -f "$ELEMENT_SOURCE_ROOT/vendor/elementui/analyzers/ElementUI.Analyzers.dll" ]]; then
+if [[ -f "$ELEMENT_SOURCE_ROOT/vendor/elementui/analyzers/ElementUI.Analyzers.dll" ]]; then
   export ELEMENT_UI_ANALYZER="${ELEMENT_UI_ANALYZER:-$ELEMENT_SOURCE_ROOT/vendor/elementui/analyzers/ElementUI.Analyzers.dll}"
 fi
 
-out="$root/build"
-bin="$root/ElementChat/bin/Release"
+if [[ "$1" == release ]]; then
+  exec "$root/scripts/release.sh" ElementChat "${@:2}"
+fi
+
 test_bin="$root/ElementChat.Tests/bin/Release/net8.0"
-stage="$out/ElementChat"
+stage="$root/build/ElementChat"
 destination="$ADOFAI_MODS_DIR/ElementChat"
+
+refuse_while_playing() {
+  if pgrep -x ADanceOfFireAndIce >/dev/null; then
+    echo "The game is running. Close it before installing." >&2
+    exit 1
+  fi
+}
+if [[ "$1" == install ]]; then refuse_while_playing; fi
 
 "$DOTNET_EXE" build "$root/ElementChat.Tests/ElementChat.Tests.csproj" --configuration Release --nologo \
   -m:1 -p:UseSharedCompilation=false -p:NuGetAudit=false
@@ -51,23 +63,18 @@ if [[ "$1" == ui-check ]]; then
   exec "$root/scripts/ui-check.sh" "$test_bin/ElementKit.dll"
 fi
 
-mkdir -p "$stage"
-install -m 644 "$bin/ElementChat.dll" "$bin/Info.json" "$stage/"
-(
-  cd "$out"
-  zip -q -X -FS ElementChat.zip ElementChat/Info.json ElementChat/ElementChat.dll
-  unzip -tq ElementChat.zip
-  for file in ElementChat/Info.json ElementChat/ElementChat.dll; do
-    unzip -p ElementChat.zip "$file" | cmp - "$file"
-  done
-)
-echo "Verified $out/ElementChat.zip"
+node "$root/scripts/package.mjs" ElementChat
+if [[ "$1" == update-check ]]; then
+  exec "$root/scripts/update-check/run.sh" ElementChat "${@:2}"
+fi
 
 if [[ "$1" == install ]]; then
+  refuse_while_playing
   mkdir -p "$destination"
-  for file in ElementChat.dll Info.json; do
-    install -m 644 "$stage/$file" "$destination/$file"
-    cmp "$stage/$file" "$destination/$file"
-  done
-  echo "Installed and verified $destination"
+  # The player's switch stays. Other versions go: a local install starts over and, marked as one, never updates itself.
+  rsync -a --delete --exclude /UpdateSettings.json "$stage/" "$destination/"
+  diff -r -x UpdateSettings.json "$stage" "$destination"
+  version="$(node -p 'require(process.argv[1]).Version' "$stage/Info.json")"
+  touch "$destination/Runtime/versions/$version/.development"
+  echo "Installed and verified $version in $destination"
 fi

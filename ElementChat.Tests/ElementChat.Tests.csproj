@@ -7,6 +7,9 @@
   <ItemGroup>
     <Compile Remove="Editor/**/*.cs" />
     <ProjectReference Include="../ElementChat/ElementChat.csproj" />
+    <!-- Built along with the mod. scripts/update-check tries them. -->
+    <ProjectReference Include="../ElementChat.Launcher/ElementChat.Launcher.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../ElementChat.Updater/ElementChat.Updater.csproj" ReferenceOutputAssembly="false" />
     <Reference Include="ElementKit" HintPath="$(ElementKitDll)" />
     <Reference Include="ElementUI.Core" HintPath="$(ElementUiDll)" />
     <Reference Include="UnityModManager" HintPath="$(UnityModManagerDll)" />

@@ -14,8 +14,9 @@ internal static class ArchitectureTests
   // Folder → the folders it may know beside itself. A folder covers its subfolders.
   private static readonly Dictionary<string, string[]> Allowed = new()
   {
-    ["Main.cs"] = new[] { "Bootstrap" },
+    ["Main.cs"] = new[] { "Bootstrap", "Updates" },
     ["Bootstrap"] = new[] { "Chat", "Session", "YouTube", "Replay", "Overlay", "Editing" },
+    ["Updates"] = new string[0],
     ["Chat"] = new string[0],
     ["Session"] = new[] { "Chat", "YouTube" },
     ["YouTube/Web"] = new[] { "Chat" },
